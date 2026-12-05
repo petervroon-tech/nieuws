@@ -44,6 +44,7 @@ FEEDS = [
     {"name": "Café Weltschmerz Video", "source": "Café Weltschmerz", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UClK9f1anqhuSaqDN5YE-wfw"},
     {"name": "Follow the Money Video", "source": "Follow the Money", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKG_iuuTgvIFfjkVaKVtnBA"},
     {"name": "NieuwRechts Video", "source": "NieuwRechts", "category": "Kritisch", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTnnLhVZjFavrqjDFV8wlxQ"},
+    {"name": "Peter Vroon Video", "source": "Peter Vroon", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvQyJWhwgdnKs30pndTcu3Q"},
     # Horen — Onafhankelijke podcasts
     {"name": "De Nieuwe Wereld Podcast", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "listen", "url": "https://anchor.fm/s/8746c30/podcast/rss"},
     {"name": "Wynia's Week Podcast", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.soundcloud.com/users/soundcloud:users:1086140401/sounds.rss"},

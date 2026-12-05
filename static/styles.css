@@ -345,6 +345,20 @@ body {
   border-color: var(--accent);
 }
 
+.tab-btn-peter {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.tab-btn-peter:hover {
+  border-color: var(--green);
+}
+
+.tab-btn-peter.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
 .count-badge {
   font-size: 0.76rem;
   padding: 2px 8px;

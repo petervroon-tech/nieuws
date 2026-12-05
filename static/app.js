@@ -117,10 +117,15 @@ function filterAndRankItems() {
     read: matched.filter((x) => x.type === "read").length,
     watch: matched.filter((x) => x.type === "watch").length,
     listen: matched.filter((x) => x.type === "listen").length,
+    peter: matched.filter((x) => x.source === "Peter Vroon").length,
   };
 
   const filtered =
-    state.type === "all" ? matched : matched.filter((x) => x.type === state.type);
+    state.type === "all"
+      ? matched
+      : state.type === "peter"
+      ? matched.filter((x) => x.source === "Peter Vroon")
+      : matched.filter((x) => x.type === state.type);
 
   if (terms.length) {
     filtered.sort((a, b) => (b._score || 0) - (a._score || 0) || (b.timestamp || 0) - (a.timestamp || 0));
@@ -167,6 +172,7 @@ function renderNews(data) {
   document.getElementById("count-read").textContent = counts.read;
   document.getElementById("count-watch").textContent = counts.watch;
   document.getElementById("count-listen").textContent = counts.listen;
+  document.getElementById("count-peter").textContent = counts.peter;
 
   // Update source dropdown while preserving selection
   const prevSource = state.source;

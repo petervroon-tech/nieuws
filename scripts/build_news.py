@@ -13,9 +13,10 @@ sys.path.insert(0, ROOT_DIR)
 from server import refresh_cache  # noqa: E402
 
 APP_NAME = "PeterVroon Nieuws"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 
 FEATURES = [
+    "🎥 Peter Vroon YouTube-kanaal & Aparte Knop (v1.1.0): Eigen YouTube-video's (@petervroon) direct opgenomen in het nieuwsoverzicht én bereikbaar via een eigen '🎥 Peter Vroon'-knop met live teller en directe videospeler.",
     "🏷️ Direct Zichtbare Versie & Update-check (v1.0.0): Prominente versie- en build-badge met groene statuspuls in de bovenbalk, gekoppeld aan version.json met automatische updatecontrole.",
     "💡 Dynamische Help & Handleiding (v1.0.0): Direct toegankelijke Help-modal met ✓ Altijd Actueel badge, volledig gesynchroniseerd met version.json.",
     "🌙 Smooth Donker Glas Design (v1.0.0): Afgeronde pillen en donkere glassmorphism-esthetiek zonder lompe witte blokken, geoptimaliseerd voor desktop, tablet en smartphone.",
