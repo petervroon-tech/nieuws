@@ -45,7 +45,6 @@ FEEDS = [
     {"name": "Follow the Money Video", "source": "Follow the Money", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKG_iuuTgvIFfjkVaKVtnBA"},
     {"name": "NieuwRechts Video", "source": "NieuwRechts", "category": "Kritisch", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTnnLhVZjFavrqjDFV8wlxQ"},
     {"name": "Peter Vroon Video", "source": "Peter Vroon", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvQyJWhwgdnKs30pndTcu3Q"},
-    {"name": "Bluescafé Apeldoorn", "source": "Bluescafé Apeldoorn", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCWK3RmZpD-eAzO1XOicYqcw"},
     # Horen — Onafhankelijke podcasts
     {"name": "De Nieuwe Wereld Podcast", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "listen", "url": "https://anchor.fm/s/8746c30/podcast/rss"},
     {"name": "Wynia's Week Podcast", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.soundcloud.com/users/soundcloud:users:1086140401/sounds.rss"},
@@ -343,6 +342,77 @@ def fetch_all_youtube_channel_videos(handle: str, source: str, category: str, rs
         return []
 
 
+def fetch_bluescafe_peter_vroon_videos() -> list[dict]:
+    """Haal alleen Bluescafé Apeldoorn-video's op die door Peter Vroon zijn gefilmd."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept-Language": "nl-NL,nl;q=0.9,en;q=0.8",
+        "Cookie": "CONSENT=YES+cb.20210328-17-p0.nl+FX+999",
+    }
+    queries = ["Peter%20Vroon", "vroonphotomotion", "petervroon.nl", "PVroon"]
+    exclude_terms = ("william lindner", "tv gelderland", "radio gelderland", "feat peter vroon", "aankondiging peter vroon", "welkoms woord peter vroon")
+    seen_ids = set()
+    results = []
+    base_ts = time.time()
+
+    def parse_search(obj, found):
+        if isinstance(obj, dict):
+            if "videoRenderer" in obj:
+                vr = obj["videoRenderer"]
+                vid = vr.get("videoId", "")
+                title = "".join(r.get("text", "") for r in vr.get("title", {}).get("runs", []))
+                snip = "".join(r.get("text", "") for r in vr.get("descriptionSnippet", {}).get("runs", []))
+                pub = vr.get("publishedTimeText", {}).get("simpleText", "")
+                if vid and title:
+                    found.append((vid, title, snip, pub))
+            for v in obj.values():
+                parse_search(v, found)
+        elif isinstance(obj, list):
+            for i in obj:
+                parse_search(i, found)
+
+    for q in queries:
+        try:
+            url = f"https://www.youtube.com/@bluescafeapeldoorn/search?query={q}"
+            html_text = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10).read().decode("utf-8", "ignore")
+            m_data = re.search(r"var ytInitialData = (\{.*?\});</script>", html_text)
+            if not m_data:
+                continue
+            data = json.loads(m_data.group(1))
+            found = []
+            parse_search(data, found)
+            for vid, title, snip, pub in found:
+                if vid in seen_ids:
+                    continue
+                combined_l = f"{title} {snip}".lower()
+                if any(bad in combined_l for bad in exclude_terms):
+                    continue
+                seen_ids.add(vid)
+                idx = len(results)
+                ts = base_ts - ((idx + 1) * 86400)
+                desc_parts = [p for p in (pub, snip) if p]
+                results.append({
+                    "id": vid,
+                    "title": clean_html(title, 200),
+                    "description": clean_html(" · ".join(desc_parts), 240) if desc_parts else "Gefilmd door Peter Vroon @ Bluescafé Apeldoorn",
+                    "link": f"https://www.youtube.com/watch?v={vid}",
+                    "source": "Bluescafé Apeldoorn",
+                    "feedName": "Bluescafé Apeldoorn (Peter Vroon)",
+                    "category": "Peter Vroon",
+                    "type": "watch",
+                    "timestamp": ts,
+                    "publishedAt": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
+                    "image": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    "audioUrl": "",
+                    "videoId": vid,
+                    "embedUrl": f"https://www.youtube.com/embed/{vid}?autoplay=1",
+                })
+        except Exception:
+            continue
+
+    return results
+
+
 def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     now = time.time()
     with _cache_lock:
@@ -358,14 +428,18 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
             all_items.extend(items)
             statuses.append(status)
 
-    for handle, src in [("@petervroon", "Peter Vroon"), ("@bluescafeapeldoorn", "Bluescafé Apeldoorn")]:
-        rss_sub = [x for x in all_items if x["source"] == src]
-        all_vids = fetch_all_youtube_channel_videos(handle, src, "Peter Vroon", rss_sub)
-        if all_vids:
-            all_items.extend(all_vids)
-            for s in statuses:
-                if s["source"] == src:
-                    s["count"] = len(all_vids)
+    pv_rss = [x for x in all_items if x["source"] == "Peter Vroon"]
+    pv_all = fetch_all_youtube_channel_videos("@petervroon", "Peter Vroon", "Peter Vroon", pv_rss)
+    if pv_all:
+        all_items.extend(pv_all)
+        for s in statuses:
+            if s["source"] == "Peter Vroon":
+                s["count"] = len(pv_all)
+
+    bc_peter = fetch_bluescafe_peter_vroon_videos()
+    if bc_peter:
+        all_items.extend(bc_peter)
+        statuses.append({"name": "Bluescafé Apeldoorn (Peter Vroon)", "source": "Bluescafé Apeldoorn", "type": "watch", "ok": True, "count": len(bc_peter)})
 
     seen = set()
     deduped = []
