@@ -7,6 +7,7 @@ const state = {
   sources: [],
   lastUpdated: "",
   versionInfo: null,
+  displayLimit: 120,
 };
 
 const el = {
@@ -31,6 +32,9 @@ const el = {
   helpVersionMeta: document.getElementById("helpVersionMeta"),
   helpFeaturesList: document.getElementById("helpFeaturesList"),
   feedbackToast: document.getElementById("feedbackToast"),
+  loadMoreWrap: document.getElementById("loadMoreWrap"),
+  loadMoreBtn: document.getElementById("loadMoreBtn"),
+  showAllBtn: document.getElementById("showAllBtn"),
   resetAllBtn: document.getElementById("resetAllBtn"),
   videoModal: document.getElementById("videoModal"),
   videoModalBackdrop: document.getElementById("videoModalBackdrop"),
@@ -117,14 +121,14 @@ function filterAndRankItems() {
     read: matched.filter((x) => x.type === "read").length,
     watch: matched.filter((x) => x.type === "watch").length,
     listen: matched.filter((x) => x.type === "listen").length,
-    peter: matched.filter((x) => x.source === "Peter Vroon").length,
+    peter: matched.filter((x) => x.category === "Peter Vroon").length,
   };
 
   const filtered =
     state.type === "all"
       ? matched
       : state.type === "peter"
-      ? matched.filter((x) => x.source === "Peter Vroon")
+      ? matched.filter((x) => x.category === "Peter Vroon")
       : matched.filter((x) => x.type === state.type);
 
   if (terms.length) {
@@ -137,7 +141,8 @@ function filterAndRankItems() {
     counts,
     sources: state.sources,
     lastUpdated: state.lastUpdated,
-    items: state.type === "peter" ? filtered : filtered.slice(0, 120),
+    totalFiltered: filtered.length,
+    items: filtered.slice(0, state.displayLimit),
   };
 }
 
@@ -166,7 +171,7 @@ async function fetchNews(forceRefresh = false) {
 }
 
 function renderNews(data) {
-  const { counts, sources, items, lastUpdated } = data;
+  const { counts, sources, items, lastUpdated, totalFiltered } = data;
 
   document.getElementById("count-all").textContent = counts.all;
   document.getElementById("count-read").textContent = counts.read;
@@ -280,6 +285,15 @@ function renderNews(data) {
   });
 
   el.resultsGrid.appendChild(fragment);
+
+  const remaining = (totalFiltered || 0) - items.length;
+  if (remaining > 0) {
+    el.loadMoreBtn.textContent = `+120 meer laden (${remaining} over)`;
+    el.showAllBtn.textContent = `Toon alle ${totalFiltered}`;
+    el.loadMoreWrap.classList.remove("hidden");
+  } else {
+    el.loadMoreWrap.classList.add("hidden");
+  }
 }
 
 function openVideoModal(item) {
@@ -369,6 +383,7 @@ el.topicChips.forEach((chip) => {
 el.tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     state.type = btn.dataset.type;
+    state.displayLimit = 120;
     el.tabBtns.forEach((b) => {
       const active = b === btn;
       b.classList.toggle("active", active);
@@ -376,6 +391,16 @@ el.tabBtns.forEach((btn) => {
     });
     fetchNews();
   });
+});
+
+el.loadMoreBtn.addEventListener("click", () => {
+  state.displayLimit += 120;
+  fetchNews();
+});
+
+el.showAllBtn.addEventListener("click", () => {
+  state.displayLimit = 10000;
+  fetchNews();
 });
 
 el.sourceSelect.addEventListener("change", () => {

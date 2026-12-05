@@ -45,6 +45,7 @@ FEEDS = [
     {"name": "Follow the Money Video", "source": "Follow the Money", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKG_iuuTgvIFfjkVaKVtnBA"},
     {"name": "NieuwRechts Video", "source": "NieuwRechts", "category": "Kritisch", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTnnLhVZjFavrqjDFV8wlxQ"},
     {"name": "Peter Vroon Video", "source": "Peter Vroon", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvQyJWhwgdnKs30pndTcu3Q"},
+    {"name": "Bluescafé Apeldoorn", "source": "Bluescafé Apeldoorn", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCWK3RmZpD-eAzO1XOicYqcw"},
     # Horen — Onafhankelijke podcasts
     {"name": "De Nieuwe Wereld Podcast", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "listen", "url": "https://anchor.fm/s/8746c30/podcast/rss"},
     {"name": "Wynia's Week Podcast", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.soundcloud.com/users/soundcloud:users:1086140401/sounds.rss"},
@@ -292,7 +293,7 @@ def fetch_all_youtube_channel_videos(handle: str, source: str, category: str, rs
         raw_vids, conts = [], []
         extract(data, raw_vids, conts)
         page = 1
-        while conts and page < 40:
+        while conts and page < 60:
             page += 1
             tok = conts[0]
             conts = []
@@ -357,13 +358,14 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
             all_items.extend(items)
             statuses.append(status)
 
-    pv_rss = [x for x in all_items if x["source"] == "Peter Vroon"]
-    pv_all = fetch_all_youtube_channel_videos("@petervroon", "Peter Vroon", "Peter Vroon", pv_rss)
-    if pv_all:
-        all_items.extend(pv_all)
-        for s in statuses:
-            if s["source"] == "Peter Vroon":
-                s["count"] = len(pv_all)
+    for handle, src in [("@petervroon", "Peter Vroon"), ("@bluescafeapeldoorn", "Bluescafé Apeldoorn")]:
+        rss_sub = [x for x in all_items if x["source"] == src]
+        all_vids = fetch_all_youtube_channel_videos(handle, src, "Peter Vroon", rss_sub)
+        if all_vids:
+            all_items.extend(all_vids)
+            for s in statuses:
+                if s["source"] == src:
+                    s["count"] = len(all_vids)
 
     seen = set()
     deduped = []

@@ -581,6 +581,14 @@ mark {
   margin-top: 24px;
 }
 
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
 .empty-title {
   font-size: 1.15rem;
   font-weight: 700;
