@@ -54,6 +54,12 @@ FEEDS = [
     {"name": "NineForNews", "source": "NineForNews", "category": "Onafhankelijk", "type": "read", "url": "https://www.ninefornews.nl/feed/"},
     {"name": "Argos Onderzoeksjournalistiek", "source": "Argos (VPRO)", "category": "Onafhankelijk", "type": "listen", "url": "https://podcast.npo.nl/feed/argos.xml"},
     {"name": "Pointer Onderzoeksjournalistiek", "source": "Pointer", "category": "Onafhankelijk", "type": "listen", "url": "https://podcast.npo.nl/feed/pointer.xml"},
+    # Kritisch & opinie (breed spectrum, los van DPG/mainstream)
+    {"name": "OpinieZ", "source": "OpinieZ", "category": "Kritisch", "type": "read", "url": "https://opiniez.com/feed/"},
+    {"name": "Sargasso", "source": "Sargasso", "category": "Kritisch", "type": "read", "url": "https://sargasso.nl/feed/"},
+    {"name": "Doorbraak", "source": "Doorbraak", "category": "Kritisch", "type": "read", "url": "https://www.doorbraak.eu/feed/"},
+    {"name": "Krapuul", "source": "Krapuul", "category": "Kritisch", "type": "read", "url": "https://www.krapuul.nl/feed/"},
+    {"name": "NieuwRechts", "source": "NieuwRechts", "category": "Kritisch", "type": "read", "url": "https://nieuwrechts.nl/rss"},
 ]
 
 NS = {
