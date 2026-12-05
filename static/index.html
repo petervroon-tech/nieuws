@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nederlands Openbaar Nieuws — Lezen, Kijken &amp; Horen</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Nederlands Openbaar Nieuws</h1>
+          <p class="subtitle">Lezen, kijken &amp; horen uit openbare Nederlandse bronnen</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="lastUpdated" class="meta-pill">Laden…</span>
+        <button id="refreshBtn" class="btn btn-ghost" type="button" title="Bronnen vernieuwen">
+          ↻ Vernieuwen
+        </button>
+        <button id="themeBtn" class="btn btn-ghost" type="button" title="Wissel licht/donker thema">
+          ◐ Thema
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Zoekscherm -->
+    <section class="search-hero" aria-label="Zoekscherm">
+      <form id="searchForm" class="search-box" role="search">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Zoek in al het Nederlandse nieuws (bijv. politiek, economie, AI, sport, klimaat)…"
+          autocomplete="off"
+          aria-label="Zoek in Nederlands nieuws"
+        />
+        <button id="clearSearchBtn" class="clear-btn hidden" type="button" aria-label="Zoekopdracht wissen">✕</button>
+        <button class="btn btn-primary" type="submit">Zoeken</button>
+      </form>
+
+      <div class="quick-topics" aria-label="Snelle onderwerpen">
+        <span class="quick-label">Snel zoeken:</span>
+        <button class="topic-chip" type="button" data-topic="Politiek">Politiek</button>
+        <button class="topic-chip" type="button" data-topic="Economie">Economie</button>
+        <button class="topic-chip" type="button" data-topic="Tech">Tech &amp; AI</button>
+        <button class="topic-chip" type="button" data-topic="Sport">Sport</button>
+        <button class="topic-chip" type="button" data-topic="Klimaat">Klimaat</button>
+        <button class="topic-chip" type="button" data-topic="Zorg">Zorg</button>
+        <button class="topic-chip" type="button" data-topic="Europa">Europa</button>
+      </div>
+    </section>
+
+    <!-- Dynamische Media-Tabs & Bronfilters -->
+    <section class="controls-bar">
+      <div class="media-tabs" role="tablist" aria-label="Media type">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-type="all">
+          Alles <span class="count-badge" id="count-all">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-type="read">
+          📰 Lezen <span class="count-badge" id="count-read">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-type="watch">
+          🎬 Kijken <span class="count-badge" id="count-watch">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-type="listen">
+          🎧 Horen <span class="count-badge" id="count-listen">0</span>
+        </button>
+      </div>
+
+      <div class="source-filter">
+        <label for="sourceSelect" class="sr-only">Filter op bron</label>
+        <select id="sourceSelect" class="select-input">
+          <option value="all">Alle bronnen</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Status / actieve zoekopdracht -->
+    <div id="statusBar" class="status-bar hidden"></div>
+
+    <!-- Dynamisch Overzicht -->
+    <section id="resultsGrid" class="results-grid" aria-live="polite"></section>
+
+    <div id="emptyState" class="empty-state hidden">
+      <p class="empty-title">Geen resultaten gevonden</p>
+      <p class="empty-sub">Probeer een andere zoekterm of kies een andere media-categorie.</p>
+      <button id="resetAllBtn" class="btn btn-primary" type="button">Toon al het nieuws</button>
+    </div>
+  </main>
+
+  <!-- Video Modal Player -->
+  <div id="videoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+    <div class="modal-backdrop" id="videoModalBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="videoModalTitle">Video afspelen</h2>
+        <button id="closeVideoModal" class="btn btn-ghost" type="button" aria-label="Sluiten">✕ Sluiten</button>
+      </div>
+      <div class="video-frame-wrap">
+        <iframe
+          id="videoIframe"
+          src=""
+          title="Nieuwsvideo"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Persistente Audio Mini-Player -->
+  <aside id="audioBar" class="audio-bar hidden" aria-label="Audiospeler">
+    <div class="container audio-bar-inner">
+      <div class="audio-info">
+        <span class="audio-badge">🎧 Nu aan het luisteren</span>
+        <strong id="audioTitle">—</strong>
+        <span id="audioSource" class="audio-source"></span>
+      </div>
+      <audio id="audioElement" controls preload="none"></audio>
+      <button id="closeAudioBar" class="btn btn-ghost" type="button" aria-label="Speler sluiten">✕</button>
+    </div>
+  </aside>
+
+  <script src="./app.js"></script>
+</body>
+</html>

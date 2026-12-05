@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Nederlands Openbaar Nieuws — Aggregator & Web Server."""
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import html
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+import re
+import threading
+import time
+from urllib.parse import parse_qs, urlparse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+PORT = int(os.environ.get("PORT", "8080"))
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+CACHE_TTL_SECONDS = 300
+MAX_ITEMS_PER_FEED = 30
+
+FEEDS = [
+    # Lezen (Artikelen)
+    {"name": "NOS Algemeen", "source": "NOS", "category": "Algemeen", "type": "read", "url": "https://feeds.nos.nl/nosnieuwsalgemeen"},
+    {"name": "NOS Politiek", "source": "NOS", "category": "Politiek", "type": "read", "url": "https://feeds.nos.nl/nosnieuwspolitiek"},
+    {"name": "NOS Economie", "source": "NOS", "category": "Economie", "type": "read", "url": "https://feeds.nos.nl/nosnieuwseconomie"},
+    {"name": "NOS Tech", "source": "NOS", "category": "Tech", "type": "read", "url": "https://feeds.nos.nl/nosnieuwstech"},
+    {"name": "NOS Sport", "source": "NOS", "category": "Sport", "type": "read", "url": "https://feeds.nos.nl/nossportalgemeen"},
+    {"name": "NU.nl Algemeen", "source": "NU.nl", "category": "Algemeen", "type": "read", "url": "https://www.nu.nl/rss/Algemeen"},
+    {"name": "NU.nl Economie", "source": "NU.nl", "category": "Economie", "type": "read", "url": "https://www.nu.nl/rss/Economie"},
+    {"name": "NU.nl Tech", "source": "NU.nl", "category": "Tech", "type": "read", "url": "https://www.nu.nl/rss/Tech"},
+    {"name": "RTL Nieuws", "source": "RTL Nieuws", "category": "Algemeen", "type": "read", "url": "https://www.rtlnieuws.nl/rss.xml"},
+    {"name": "Tweakers", "source": "Tweakers", "category": "Tech", "type": "read", "url": "https://feeds.feedburner.com/tweakers/mixed"},
+    # Horen (Podcasts & Radio)
+    {"name": "Met het Oog op Morgen", "source": "NPO Radio 1", "category": "Podcast", "type": "listen", "url": "https://podcast.npo.nl/feed/met-het-oog-op-morgen.xml"},
+    {"name": "Dit is de Dag", "source": "NPO Radio 1", "category": "Podcast", "type": "listen", "url": "https://podcast.npo.nl/feed/dit-is-de-dag.xml"},
+    {"name": "De Dag", "source": "NOS", "category": "Podcast", "type": "listen", "url": "https://podcast.npo.nl/feed/de-dag.xml"},
+    # Kijken (Video)
+    {"name": "NOS Nieuws Video", "source": "NOS", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=nos"},
+    {"name": "RTL Nieuws Video", "source": "RTL Nieuws", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=rtlnieuws"},
+    {"name": "NOS Jeugdjournaal", "source": "NOS Jeugdjournaal", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=jeugdjournaal"},
+    {"name": "Nieuwsuur Video", "source": "Nieuwsuur", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=Nieuwsuur"},
+]
+
+NS = {
+    "atom": "http://www.w3.org/2005/Atom",
+    "media": "http://search.yahoo.com/mrss/",
+    "yt": "http://www.youtube.com/xml/schemas/2015",
+    "itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+}
+
+TAG_RE = re.compile(r"<[^>]+>")
+IMG_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
+WHITESPACE_RE = re.compile(r"\s+")
+
+_cache_lock = threading.Lock()
+_cache = {
+    "items": [],
+    "last_updated": 0.0,
+    "sources_status": [],
+}
+
+
+def clean_html(raw: str, max_len: int = 280) -> str:
+    if not raw:
+        return ""
+    text = html.unescape(raw)
+    text = TAG_RE.sub(" ", text)
+    text = WHITESPACE_RE.sub(" ", text).strip()
+    if len(text) > max_len:
+        text = text[: max_len - 1].rstrip() + "…"
+    return text
+
+
+def parse_timestamp(date_str: str) -> float:
+    if not date_str:
+        return 0.0
+    date_str = date_str.strip()
+    try:
+        dt = parsedate_to_datetime(date_str)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        pass
+    try:
+        iso = date_str.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(iso)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return 0.0
+
+
+def fetch_single_feed(feed_cfg: dict) -> tuple[list[dict], dict]:
+    headers = {"User-Agent": "NederlandsOpenbaarNieuws/1.0"}
+    items = []
+    status = {"name": feed_cfg["name"], "source": feed_cfg["source"], "type": feed_cfg["type"], "ok": False, "count": 0}
+    try:
+        req = urllib.request.Request(feed_cfg["url"], headers=headers)
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = resp.read()
+        root = ET.fromstring(data)
+
+        channel_image = ""
+        ch_img_el = root.find("./channel/image/url") or root.find("./channel/itunes:image", NS)
+        if ch_img_el is not None:
+            channel_image = ch_img_el.attrib.get("href") or (ch_img_el.text or "").strip()
+
+        atom_entries = root.findall(".//atom:entry", NS)
+        rss_items = root.findall(".//item")
+
+        if atom_entries:
+            for entry in atom_entries[:MAX_ITEMS_PER_FEED]:
+                title = clean_html(entry.findtext("atom:title", "", NS), 200)
+                link_el = entry.find("atom:link[@rel='alternate']", NS) or entry.find("atom:link", NS)
+                link = link_el.attrib.get("href", "") if link_el is not None else ""
+                pub_str = entry.findtext("atom:published", "", NS) or entry.findtext("atom:updated", "", NS)
+                ts = parse_timestamp(pub_str)
+                video_id = entry.findtext("yt:videoId", "", NS)
+                media_group = entry.find("media:group", NS)
+                desc_raw = ""
+                thumb = ""
+                if media_group is not None:
+                    desc_raw = media_group.findtext("media:description", "", NS)
+                    thumb_el = media_group.find("media:thumbnail", NS)
+                    if thumb_el is not None:
+                        thumb = thumb_el.attrib.get("url", "")
+                if not thumb and video_id:
+                    thumb = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+                items.append({
+                    "id": video_id or link or title,
+                    "title": title,
+                    "description": clean_html(desc_raw, 240),
+                    "link": link,
+                    "source": feed_cfg["source"],
+                    "feedName": feed_cfg["name"],
+                    "category": feed_cfg["category"],
+                    "type": feed_cfg["type"],
+                    "timestamp": ts,
+                    "publishedAt": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat() if ts else "",
+                    "image": thumb,
+                    "audioUrl": "",
+                    "videoId": video_id,
+                    "embedUrl": f"https://www.youtube.com/embed/{video_id}?autoplay=1" if video_id else "",
+                })
+        else:
+            for item in rss_items[:MAX_ITEMS_PER_FEED]:
+                title = clean_html(item.findtext("title", ""), 200)
+                link = (item.findtext("link", "") or "").strip()
+                desc_raw = item.findtext("description", "") or ""
+                pub_str = item.findtext("pubDate", "") or item.findtext("{http://purl.org/dc/elements/1.1/}date", "")
+                ts = parse_timestamp(pub_str)
+
+                image = ""
+                audio_url = ""
+                enclosure = item.find("enclosure")
+                if enclosure is not None:
+                    enc_url = enclosure.attrib.get("url", "")
+                    enc_type = enclosure.attrib.get("type", "").lower()
+                    if enc_type.startswith("audio/"):
+                        audio_url = enc_url
+                    elif enc_type.startswith("image/"):
+                        image = enc_url
+
+                if not image:
+                    m_thumb = item.find("media:thumbnail", NS) or item.find("media:content", NS)
+                    if m_thumb is not None:
+                        image = m_thumb.attrib.get("url", "")
+                if not image:
+                    it_img = item.find("itunes:image", NS)
+                    if it_img is not None:
+                        image = it_img.attrib.get("href", "")
+                if not image and desc_raw:
+                    img_match = IMG_RE.search(desc_raw)
+                    if img_match:
+                        image = img_match.group(1)
+                if not image:
+                    image = channel_image
+
+                item_type = feed_cfg["type"]
+                if audio_url and item_type != "listen":
+                    item_type = "listen"
+
+                items.append({
+                    "id": link or audio_url or title,
+                    "title": title,
+                    "description": clean_html(desc_raw, 260),
+                    "link": link or audio_url,
+                    "source": feed_cfg["source"],
+                    "feedName": feed_cfg["name"],
+                    "category": feed_cfg["category"],
+                    "type": item_type,
+                    "timestamp": ts,
+                    "publishedAt": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat() if ts else "",
+                    "image": image,
+                    "audioUrl": audio_url,
+                    "videoId": "",
+                    "embedUrl": "",
+                })
+
+        status["ok"] = True
+        status["count"] = len(items)
+    except Exception as exc:
+        status["error"] = str(exc)
+
+    return items, status
+
+
+def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
+    now = time.time()
+    with _cache_lock:
+        if not force and _cache["items"] and (now - _cache["last_updated"] < CACHE_TTL_SECONDS):
+            return _cache["items"], _cache["sources_status"], _cache["last_updated"]
+
+    all_items = []
+    statuses = []
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        futures = [pool.submit(fetch_single_feed, cfg) for cfg in FEEDS]
+        for fut in as_completed(futures):
+            items, status = fut.result()
+            all_items.extend(items)
+            statuses.append(status)
+
+    seen = set()
+    deduped = []
+    all_items.sort(key=lambda x: x["timestamp"], reverse=True)
+    for item in all_items:
+        key = (item["type"], item["title"].lower())
+        if key in seen or not item["title"]:
+            continue
+        seen.add(key)
+        deduped.append(item)
+
+    updated_at = time.time()
+    with _cache_lock:
+        _cache["items"] = deduped
+        _cache["sources_status"] = statuses
+        _cache["last_updated"] = updated_at
+        return _cache["items"], _cache["sources_status"], _cache["last_updated"]
+
+
+def filter_and_rank(items: list[dict], query: str, media_type: str, source: str) -> tuple[list[dict], dict]:
+    q = query.strip().lower()
+    terms = [t for t in q.split() if t]
+
+    matched_for_counts = []
+    for item in items:
+        if source and source != "all" and item["source"].lower() != source.lower():
+            continue
+        if terms:
+            title_l = item["title"].lower()
+            desc_l = item["description"].lower()
+            src_l = item["source"].lower()
+            cat_l = item["category"].lower()
+            haystack = f"{title_l} {desc_l} {src_l} {cat_l}"
+            if not all(term in haystack for term in terms):
+                continue
+            score = 0
+            if q in title_l:
+                score += 10
+            for term in terms:
+                if term in title_l:
+                    score += 4
+                elif term in desc_l:
+                    score += 1
+            scored_item = dict(item)
+            scored_item["_score"] = score
+            matched_for_counts.append(scored_item)
+        else:
+            matched_for_counts.append(item)
+
+    counts = {
+        "all": len(matched_for_counts),
+        "read": sum(1 for x in matched_for_counts if x["type"] == "read"),
+        "watch": sum(1 for x in matched_for_counts if x["type"] == "watch"),
+        "listen": sum(1 for x in matched_for_counts if x["type"] == "listen"),
+    }
+
+    if media_type and media_type != "all":
+        filtered = [x for x in matched_for_counts if x["type"] == media_type]
+    else:
+        filtered = matched_for_counts
+
+    if terms:
+        filtered.sort(key=lambda x: (x.get("_score", 0), x["timestamp"]), reverse=True)
+    else:
+        filtered.sort(key=lambda x: x["timestamp"], reverse=True)
+
+    return filtered, counts
+
+
+class NewsHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=STATIC_DIR, **kwargs)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/news":
+            self.handle_news(parse_qs(parsed.query))
+            return
+        if parsed.path == "/api/sources":
+            self.handle_sources()
+            return
+        if parsed.path == "/api/health":
+            self.send_json({"status": "ok"})
+            return
+        if parsed.path == "/":
+            self.path = "/index.html"
+        return super().do_GET()
+
+    def handle_news(self, params: dict):
+        query = params.get("q", [""])[0]
+        media_type = params.get("type", ["all"])[0]
+        source = params.get("source", ["all"])[0]
+        force = params.get("refresh", ["0"])[0] == "1"
+        limit = min(int(params.get("limit", ["120"])[0] or 120), 300)
+
+        items, _, last_updated = refresh_cache(force=force)
+        filtered, counts = filter_and_rank(items, query, media_type, source)
+        sources = sorted({item["source"] for item in items})
+
+        self.send_json({
+            "query": query,
+            "type": media_type,
+            "source": source,
+            "counts": counts,
+            "sources": sources,
+            "lastUpdated": datetime.fromtimestamp(last_updated, tz=timezone.utc).isoformat(),
+            "items": filtered[:limit],
+        })
+
+    def handle_sources(self):
+        _, statuses, last_updated = refresh_cache(force=False)
+        self.send_json({
+            "lastUpdated": datetime.fromtimestamp(last_updated, tz=timezone.utc).isoformat(),
+            "sources": statuses,
+        })
+
+    def send_json(self, payload: dict, status: int = 200):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format, *args):
+        # Keep logs concise
+        pass
+
+
+if __name__ == "__main__":
+    os.makedirs(STATIC_DIR, exist_ok=True)
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), NewsHandler)
+    print(f"Nederlands Openbaar Nieuws draait op http://127.0.0.1:{PORT}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.shutdown()

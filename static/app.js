@@ -1,0 +1,414 @@
+const state = {
+  query: "",
+  type: "all",
+  source: "all",
+  speakingId: null,
+  allItems: [],
+  sources: [],
+  lastUpdated: "",
+};
+
+const el = {
+  searchForm: document.getElementById("searchForm"),
+  searchInput: document.getElementById("searchInput"),
+  clearSearchBtn: document.getElementById("clearSearchBtn"),
+  topicChips: document.querySelectorAll(".topic-chip"),
+  tabBtns: document.querySelectorAll(".tab-btn"),
+  sourceSelect: document.getElementById("sourceSelect"),
+  resultsGrid: document.getElementById("resultsGrid"),
+  emptyState: document.getElementById("emptyState"),
+  statusBar: document.getElementById("statusBar"),
+  lastUpdated: document.getElementById("lastUpdated"),
+  refreshBtn: document.getElementById("refreshBtn"),
+  themeBtn: document.getElementById("themeBtn"),
+  resetAllBtn: document.getElementById("resetAllBtn"),
+  videoModal: document.getElementById("videoModal"),
+  videoModalBackdrop: document.getElementById("videoModalBackdrop"),
+  closeVideoModal: document.getElementById("closeVideoModal"),
+  videoModalTitle: document.getElementById("videoModalTitle"),
+  videoIframe: document.getElementById("videoIframe"),
+  audioBar: document.getElementById("audioBar"),
+  audioElement: document.getElementById("audioElement"),
+  audioTitle: document.getElementById("audioTitle"),
+  audioSource: document.getElementById("audioSource"),
+  closeAudioBar: document.getElementById("closeAudioBar"),
+};
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function highlightText(text, query) {
+  const safe = escapeHtml(text);
+  const terms = query.trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return safe;
+  const pattern = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  return safe.replace(new RegExp(`(${pattern})`, "gi"), "<mark>$1</mark>");
+}
+
+function formatRelativeTime(isoStr) {
+  if (!isoStr) return "";
+  const date = new Date(isoStr);
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 60) return "zojuist";
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins} min geleden`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} uur geleden`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "gisteren";
+  if (days < 7) return `${days} dagen geleden`;
+  return date.toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+}
+
+function typeLabel(type) {
+  if (type === "read") return "📰 Lezen";
+  if (type === "watch") return "🎬 Kijken";
+  if (type === "listen") return "🎧 Horen";
+  return type;
+}
+
+function filterAndRankItems() {
+  const q = state.query.trim().toLowerCase();
+  const terms = q.split(/\s+/).filter(Boolean);
+
+  const matched = [];
+  for (const item of state.allItems) {
+    if (state.source !== "all" && item.source.toLowerCase() !== state.source.toLowerCase()) {
+      continue;
+    }
+    if (terms.length) {
+      const titleL = (item.title || "").toLowerCase();
+      const descL = (item.description || "").toLowerCase();
+      const srcL = (item.source || "").toLowerCase();
+      const catL = (item.category || "").toLowerCase();
+      const haystack = `${titleL} ${descL} ${srcL} ${catL}`;
+      if (!terms.every((t) => haystack.includes(t))) continue;
+
+      let score = 0;
+      if (titleL.includes(q)) score += 10;
+      for (const t of terms) {
+        if (titleL.includes(t)) score += 4;
+        else if (descL.includes(t)) score += 1;
+      }
+      matched.push({ ...item, _score: score });
+    } else {
+      matched.push(item);
+    }
+  }
+
+  const counts = {
+    all: matched.length,
+    read: matched.filter((x) => x.type === "read").length,
+    watch: matched.filter((x) => x.type === "watch").length,
+    listen: matched.filter((x) => x.type === "listen").length,
+  };
+
+  const filtered =
+    state.type === "all" ? matched : matched.filter((x) => x.type === state.type);
+
+  if (terms.length) {
+    filtered.sort((a, b) => (b._score || 0) - (a._score || 0) || (b.timestamp || 0) - (a.timestamp || 0));
+  } else {
+    filtered.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  }
+
+  return {
+    counts,
+    sources: state.sources,
+    lastUpdated: state.lastUpdated,
+    items: filtered.slice(0, 120),
+  };
+}
+
+async function fetchNews(forceRefresh = false) {
+  if (!forceRefresh && state.allItems.length > 0) {
+    renderNews(filterAndRankItems());
+    return;
+  }
+
+  el.resultsGrid.style.opacity = "0.6";
+  try {
+    const bust = forceRefresh ? `?t=${Date.now()}` : "";
+    const res = await fetch(`./data/news.json${bust}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    state.allItems = data.items || [];
+    state.sources = data.sources || [];
+    state.lastUpdated = data.lastUpdated || "";
+    renderNews(filterAndRankItems());
+  } catch (err) {
+    el.statusBar.textContent = "Fout bij het laden van nieuwsbronnen.";
+    el.statusBar.classList.remove("hidden");
+  } finally {
+    el.resultsGrid.style.opacity = "1";
+  }
+}
+
+function renderNews(data) {
+  const { counts, sources, items, lastUpdated } = data;
+
+  document.getElementById("count-all").textContent = counts.all;
+  document.getElementById("count-read").textContent = counts.read;
+  document.getElementById("count-watch").textContent = counts.watch;
+  document.getElementById("count-listen").textContent = counts.listen;
+
+  // Update source dropdown while preserving selection
+  const prevSource = state.source;
+  el.sourceSelect.innerHTML = `<option value="all">Alle bronnen (${sources.length})</option>`;
+  sources.forEach((src) => {
+    const opt = document.createElement("option");
+    opt.value = src;
+    opt.textContent = src;
+    if (src === prevSource) opt.selected = true;
+    el.sourceSelect.appendChild(opt);
+  });
+
+  if (lastUpdated) {
+    const t = new Date(lastUpdated).toLocaleTimeString("nl-NL", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    el.lastUpdated.textContent = `Bijgewerkt om ${t}`;
+  }
+
+  if (state.query || state.source !== "all") {
+    const parts = [];
+    if (state.query) parts.push(`zoekopdracht “${state.query}”`);
+    if (state.source !== "all") parts.push(`bron ${state.source}`);
+    el.statusBar.textContent = `${items.length} resultaten getoond voor ${parts.join(" · ")}`;
+    el.statusBar.classList.remove("hidden");
+  } else {
+    el.statusBar.classList.add("hidden");
+  }
+
+  el.resultsGrid.innerHTML = "";
+  if (!items.length) {
+    el.emptyState.classList.remove("hidden");
+    return;
+  }
+  el.emptyState.classList.add("hidden");
+
+  const fragment = document.createDocumentFragment();
+  items.forEach((item) => {
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const mediaHtml = item.image
+      ? `<div class="card-media">
+           <img src="${escapeHtml(item.image)}" alt="" loading="lazy" />
+           ${
+             item.type === "watch" && item.embedUrl
+               ? `<button class="play-overlay" type="button" data-action="watch" aria-label="Video afspelen">▶</button>`
+               : ""
+           }
+         </div>`
+      : "";
+
+    let actionsHtml = "";
+    if (item.type === "watch" && item.embedUrl) {
+      actionsHtml += `<button class="action-btn primary" type="button" data-action="watch">▶ Bekijk video</button>`;
+    }
+    if (item.type === "listen" && item.audioUrl) {
+      actionsHtml += `<button class="action-btn primary" type="button" data-action="listen">🎧 Luister nu</button>`;
+    }
+    if (item.type === "read" && "speechSynthesis" in window) {
+      const isSpeaking = state.speakingId === item.id;
+      actionsHtml += `<button class="action-btn" type="button" data-action="speak">${
+        isSpeaking ? "⏹ Stop voorlezen" : "🔊 Voorlezen"
+      }</button>`;
+    }
+    if (item.link) {
+      actionsHtml += `<a class="action-btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">Open bron ↗</a>`;
+    }
+
+    card.innerHTML = `
+      ${mediaHtml}
+      <div class="card-body">
+        <div class="card-meta">
+          <div class="badges">
+            <span class="type-pill type-${escapeHtml(item.type)}">${typeLabel(item.type)}</span>
+            <span class="source-pill">${escapeHtml(item.source)}</span>
+          </div>
+          <span>${formatRelativeTime(item.publishedAt)}</span>
+        </div>
+        <h2 class="card-title">
+          <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">
+            ${highlightText(item.title, state.query)}
+          </a>
+        </h2>
+        ${
+          item.description
+            ? `<p class="card-desc">${highlightText(item.description, state.query)}</p>`
+            : ""
+        }
+        <div class="card-actions">${actionsHtml}</div>
+      </div>
+    `;
+
+    card.querySelectorAll('[data-action="watch"]').forEach((btn) => {
+      btn.addEventListener("click", () => openVideoModal(item));
+    });
+    const listenBtn = card.querySelector('[data-action="listen"]');
+    if (listenBtn) {
+      listenBtn.addEventListener("click", () => playAudio(item));
+    }
+    const speakBtn = card.querySelector('[data-action="speak"]');
+    if (speakBtn) {
+      speakBtn.addEventListener("click", () => toggleSpeak(item, speakBtn));
+    }
+
+    fragment.appendChild(card);
+  });
+
+  el.resultsGrid.appendChild(fragment);
+}
+
+function openVideoModal(item) {
+  el.videoModalTitle.textContent = item.title;
+  el.videoIframe.src = item.embedUrl;
+  el.videoModal.classList.remove("hidden");
+}
+
+function closeVideoModal() {
+  el.videoModal.classList.add("hidden");
+  el.videoIframe.src = "";
+}
+
+function playAudio(item) {
+  el.audioTitle.textContent = item.title;
+  el.audioSource.textContent = `${item.source} · ${item.feedName}`;
+  el.audioElement.src = item.audioUrl;
+  el.audioBar.classList.remove("hidden");
+  el.audioElement.play().catch(() => {});
+}
+
+function toggleSpeak(item, btn) {
+  if (!("speechSynthesis" in window)) return;
+  if (state.speakingId === item.id) {
+    window.speechSynthesis.cancel();
+    state.speakingId = null;
+    btn.textContent = "🔊 Voorlezen";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  document.querySelectorAll('[data-action="speak"]').forEach((b) => {
+    b.textContent = "🔊 Voorlezen";
+  });
+  const utterance = new SpeechSynthesisUtterance(`${item.title}. ${item.description || ""}`);
+  utterance.lang = "nl-NL";
+  utterance.onend = () => {
+    state.speakingId = null;
+    btn.textContent = "🔊 Voorlezen";
+  };
+  state.speakingId = item.id;
+  btn.textContent = "⏹ Stop voorlezen";
+  window.speechSynthesis.speak(utterance);
+}
+
+// Search interactions
+let debounceTimer = null;
+function setQuery(newQuery) {
+  state.query = newQuery;
+  el.searchInput.value = newQuery;
+  el.clearSearchBtn.classList.toggle("hidden", !newQuery.trim());
+  el.topicChips.forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.topic.toLowerCase() === newQuery.trim().toLowerCase());
+  });
+}
+
+el.searchInput.addEventListener("input", () => {
+  setQuery(el.searchInput.value);
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => fetchNews(), 220);
+});
+
+el.searchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  clearTimeout(debounceTimer);
+  setQuery(el.searchInput.value);
+  fetchNews();
+});
+
+el.clearSearchBtn.addEventListener("click", () => {
+  setQuery("");
+  fetchNews();
+  el.searchInput.focus();
+});
+
+el.topicChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const topic = chip.dataset.topic;
+    if (state.query.trim().toLowerCase() === topic.toLowerCase()) {
+      setQuery("");
+    } else {
+      setQuery(topic);
+    }
+    fetchNews();
+  });
+});
+
+el.tabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.type = btn.dataset.type;
+    el.tabBtns.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    fetchNews();
+  });
+});
+
+el.sourceSelect.addEventListener("change", () => {
+  state.source = el.sourceSelect.value;
+  fetchNews();
+});
+
+el.refreshBtn.addEventListener("click", () => fetchNews(true));
+
+el.resetAllBtn.addEventListener("click", () => {
+  setQuery("");
+  state.type = "all";
+  state.source = "all";
+  el.tabBtns.forEach((b) => {
+    const active = b.dataset.type === "all";
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  fetchNews();
+});
+
+// Modal & audio bar
+el.closeVideoModal.addEventListener("click", closeVideoModal);
+el.videoModalBackdrop.addEventListener("click", closeVideoModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !el.videoModal.classList.contains("hidden")) {
+    closeVideoModal();
+  }
+});
+
+el.closeAudioBar.addEventListener("click", () => {
+  el.audioElement.pause();
+  el.audioBar.classList.add("hidden");
+});
+
+// Theme toggle
+const savedTheme = localStorage.getItem("theme");
+if (savedTheme === "dark") {
+  document.documentElement.setAttribute("data-theme", "dark");
+}
+el.themeBtn.addEventListener("click", () => {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const next = isDark ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("theme", next);
+});
+
+// Initial load
+fetchNews();
