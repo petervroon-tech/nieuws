@@ -350,6 +350,7 @@ def fetch_bluescafe_peter_vroon_videos() -> list[dict]:
         "Cookie": "CONSENT=YES+cb.20210328-17-p0.nl+FX+999",
     }
     queries = ["Peter%20Vroon", "vroonphotomotion", "petervroon.nl", "PVroon"]
+    include_terms = ("peter vroon", "vroonphotomotion", "petervroon", "pvroon")
     exclude_terms = ("william lindner", "tv gelderland", "radio gelderland", "feat peter vroon", "aankondiging peter vroon", "welkoms woord peter vroon")
     seen_ids = set()
     results = []
@@ -385,6 +386,8 @@ def fetch_bluescafe_peter_vroon_videos() -> list[dict]:
                 if vid in seen_ids:
                     continue
                 combined_l = f"{title} {snip}".lower()
+                if not any(good in combined_l for good in include_terms):
+                    continue
                 if any(bad in combined_l for bad in exclude_terms):
                     continue
                 seen_ids.add(vid)
