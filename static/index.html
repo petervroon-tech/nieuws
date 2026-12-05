@@ -14,8 +14,14 @@
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
         <div>
-          <h1>Onafhankelijk &amp; Kritisch Nieuws</h1>
-          <p class="subtitle">Nederlands &amp; Engels kritisch nieuws — lezen, kijken &amp; horen (zonder DPG/mainstream)</p>
+          <div class="brand-title-row">
+            <h1>PeterVroon Nieuws</h1>
+            <button id="versionBadge" class="version-pill" type="button" title="Controleer op updates &amp; ververs cache">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span id="versionText">v1.0.0</span>
+            </button>
+          </div>
+          <p class="subtitle">Onafhankelijk &amp; kritisch nieuws (NL &amp; EN) — lezen, kijken &amp; horen</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -23,7 +29,10 @@
         <button id="refreshBtn" class="btn btn-ghost" type="button" title="Bronnen vernieuwen">
           ↻ Vernieuwen
         </button>
-        <button id="themeBtn" class="btn btn-ghost" type="button" title="Wissel licht/donker thema">
+        <button id="helpBtn" class="btn btn-ghost" type="button" title="Help &amp; Versie-informatie">
+          💡 Help
+        </button>
+        <button id="themeBtn" class="btn btn-ghost" type="button" title="Wissel donker/licht thema">
           ◐ Thema
         </button>
       </div>
@@ -110,6 +119,27 @@
       </div>
     </div>
   </div>
+
+  <!-- Help Modal (gesynchroniseerd met version.json) -->
+  <div id="helpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-backdrop" id="helpModalBackdrop"></div>
+    <div class="modal-content help-modal-content">
+      <div class="modal-header">
+        <div class="help-title-wrap">
+          <h2 id="helpModalTitle">💡 Help &amp; Functieoverzicht</h2>
+          <span class="actueel-badge">✓ Altijd Actueel</span>
+        </div>
+        <button id="closeHelpModal" class="btn btn-ghost" type="button" aria-label="Sluiten">✕ Sluiten</button>
+      </div>
+      <div class="help-body">
+        <div id="helpVersionMeta" class="help-meta-pill">Laden…</div>
+        <ul id="helpFeaturesList" class="help-features-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Toast -->
+  <div id="feedbackToast" class="feedback-toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Persistente Audio Mini-Player -->
   <aside id="audioBar" class="audio-bar hidden" aria-label="Audiospeler">

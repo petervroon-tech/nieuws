@@ -6,6 +6,7 @@ const state = {
   allItems: [],
   sources: [],
   lastUpdated: "",
+  versionInfo: null,
 };
 
 const el = {
@@ -20,7 +21,16 @@ const el = {
   statusBar: document.getElementById("statusBar"),
   lastUpdated: document.getElementById("lastUpdated"),
   refreshBtn: document.getElementById("refreshBtn"),
+  helpBtn: document.getElementById("helpBtn"),
   themeBtn: document.getElementById("themeBtn"),
+  versionBadge: document.getElementById("versionBadge"),
+  versionText: document.getElementById("versionText"),
+  helpModal: document.getElementById("helpModal"),
+  helpModalBackdrop: document.getElementById("helpModalBackdrop"),
+  closeHelpModal: document.getElementById("closeHelpModal"),
+  helpVersionMeta: document.getElementById("helpVersionMeta"),
+  helpFeaturesList: document.getElementById("helpFeaturesList"),
+  feedbackToast: document.getElementById("feedbackToast"),
   resetAllBtn: document.getElementById("resetAllBtn"),
   videoModal: document.getElementById("videoModal"),
   videoModalBackdrop: document.getElementById("videoModalBackdrop"),
@@ -202,11 +212,10 @@ function renderNews(data) {
     const mediaHtml = item.image
       ? `<div class="card-media">
            <img src="${escapeHtml(item.image)}" alt="" loading="lazy" />
-           ${
-             item.type === "watch" && item.embedUrl
-               ? `<button class="play-overlay" type="button" data-action="watch" aria-label="Video afspelen">▶</button>`
-               : ""
-           }
+           ${item.type === "watch" && item.embedUrl
+        ? `<button class="play-overlay" type="button" data-action="watch" aria-label="Video afspelen">▶</button>`
+        : ""
+      }
          </div>`
       : "";
 
@@ -219,9 +228,8 @@ function renderNews(data) {
     }
     if (item.type === "read" && "speechSynthesis" in window) {
       const isSpeaking = state.speakingId === item.id;
-      actionsHtml += `<button class="action-btn" type="button" data-action="speak">${
-        isSpeaking ? "⏹ Stop voorlezen" : "🔊 Voorlezen"
-      }</button>`;
+      actionsHtml += `<button class="action-btn" type="button" data-action="speak">${isSpeaking ? "⏹ Stop voorlezen" : "🔊 Voorlezen"
+        }</button>`;
     }
     if (item.link) {
       actionsHtml += `<a class="action-btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">Open bron ↗</a>`;
@@ -242,11 +250,10 @@ function renderNews(data) {
             ${highlightText(item.title, state.query)}
           </a>
         </h2>
-        ${
-          item.description
-            ? `<p class="card-desc">${highlightText(item.description, state.query)}</p>`
-            : ""
-        }
+        ${item.description
+        ? `<p class="card-desc">${highlightText(item.description, state.query)}</p>`
+        : ""
+      }
         <div class="card-actions">${actionsHtml}</div>
       </div>
     `;
@@ -285,7 +292,7 @@ function playAudio(item) {
   el.audioSource.textContent = `${item.source} · ${item.feedName}`;
   el.audioElement.src = item.audioUrl;
   el.audioBar.classList.remove("hidden");
-  el.audioElement.play().catch(() => {});
+  el.audioElement.play().catch(() => { });
 }
 
 function toggleSpeak(item, btn) {
@@ -387,9 +394,61 @@ el.resetAllBtn.addEventListener("click", () => {
 // Modal & audio bar
 el.closeVideoModal.addEventListener("click", closeVideoModal);
 el.videoModalBackdrop.addEventListener("click", closeVideoModal);
+let toastTimer = null;
+function showToast(msg) {
+  el.feedbackToast.textContent = msg;
+  el.feedbackToast.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.feedbackToast.classList.add("hidden"), 3200);
+}
+
+async function loadVersion(manualCheck = false) {
+  try {
+    const res = await fetch(`./version.json?t=${Date.now()}`);
+    if (!res.ok) return;
+    const info = await res.json();
+    const prevBuild = state.versionInfo ? state.versionInfo.build : null;
+    state.versionInfo = info;
+    el.versionText.textContent = `v${info.version} Build ${info.build}`;
+
+    const ts = info.timestamp
+      ? new Date(info.timestamp).toLocaleString("nl-NL", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "";
+    el.helpVersionMeta.textContent = `${info.app_name || "PeterVroon Nieuws"} · v${info.version} (Build ${info.build}) · commit ${info.git_hash || "-"} · ${ts}`;
+
+    el.helpFeaturesList.innerHTML = "";
+    (info.features || []).forEach((feat) => {
+      const li = document.createElement("li");
+      li.textContent = feat;
+      el.helpFeaturesList.appendChild(li);
+    });
+
+    if (prevBuild !== null && info.build !== prevBuild) {
+      showToast(`🔄 Nieuwe versie live: v${info.version} Build ${info.build}`);
+      fetchNews(true);
+    } else if (manualCheck) {
+      showToast(`✓ Actueel: v${info.version} Build ${info.build} (${info.git_hash})`);
+      fetchNews(true);
+    }
+  } catch (_) {
+    // negeer offline fout
+  }
+}
+
+el.versionBadge.addEventListener("click", () => loadVersion(true));
+el.helpBtn.addEventListener("click", () => el.helpModal.classList.remove("hidden"));
+el.closeHelpModal.addEventListener("click", () => el.helpModal.classList.add("hidden"));
+el.helpModalBackdrop.addEventListener("click", () => el.helpModal.classList.add("hidden"));
+
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !el.videoModal.classList.contains("hidden")) {
-    closeVideoModal();
+  if (e.key === "Escape") {
+    if (!el.videoModal.classList.contains("hidden")) closeVideoModal();
+    if (!el.helpModal.classList.contains("hidden")) el.helpModal.classList.add("hidden");
   }
 });
 
@@ -398,17 +457,23 @@ el.closeAudioBar.addEventListener("click", () => {
   el.audioBar.classList.add("hidden");
 });
 
-// Theme toggle
+// Theme toggle (standaard Smooth Donker Glas)
 const savedTheme = localStorage.getItem("theme");
-if (savedTheme === "dark") {
-  document.documentElement.setAttribute("data-theme", "dark");
+if (savedTheme === "light") {
+  document.documentElement.setAttribute("data-theme", "light");
 }
 el.themeBtn.addEventListener("click", () => {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  const next = isDark ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const next = isLight ? "dark" : "light";
+  if (next === "light") {
+    document.documentElement.setAttribute("data-theme", "light");
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
   localStorage.setItem("theme", next);
 });
 
-// Initial load
+// Initial load & periodieke versiecontrole
+loadVersion(false);
 fetchNews();
+setInterval(() => loadVersion(false), 5 * 60 * 1000);
