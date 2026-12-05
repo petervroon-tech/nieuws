@@ -21,45 +21,36 @@ CACHE_TTL_SECONDS = 300
 MAX_ITEMS_PER_FEED = 30
 
 FEEDS = [
-    # Lezen (Artikelen)
-    {"name": "NOS Algemeen", "source": "NOS", "category": "Algemeen", "type": "read", "url": "https://feeds.nos.nl/nosnieuwsalgemeen"},
-    {"name": "NOS Politiek", "source": "NOS", "category": "Politiek", "type": "read", "url": "https://feeds.nos.nl/nosnieuwspolitiek"},
-    {"name": "NOS Economie", "source": "NOS", "category": "Economie", "type": "read", "url": "https://feeds.nos.nl/nosnieuwseconomie"},
-    {"name": "NOS Tech", "source": "NOS", "category": "Tech", "type": "read", "url": "https://feeds.nos.nl/nosnieuwstech"},
-    {"name": "NOS Sport", "source": "NOS", "category": "Sport", "type": "read", "url": "https://feeds.nos.nl/nossportalgemeen"},
-    {"name": "NU.nl Algemeen", "source": "NU.nl", "category": "Algemeen", "type": "read", "url": "https://www.nu.nl/rss/Algemeen"},
-    {"name": "NU.nl Economie", "source": "NU.nl", "category": "Economie", "type": "read", "url": "https://www.nu.nl/rss/Economie"},
-    {"name": "NU.nl Tech", "source": "NU.nl", "category": "Tech", "type": "read", "url": "https://www.nu.nl/rss/Tech"},
-    {"name": "RTL Nieuws", "source": "RTL Nieuws", "category": "Algemeen", "type": "read", "url": "https://www.rtlnieuws.nl/rss.xml"},
-    {"name": "Tweakers", "source": "Tweakers", "category": "Tech", "type": "read", "url": "https://feeds.feedburner.com/tweakers/mixed"},
-    # Horen (Podcasts & Radio)
-    {"name": "Met het Oog op Morgen", "source": "NPO Radio 1", "category": "Podcast", "type": "listen", "url": "https://podcast.npo.nl/feed/met-het-oog-op-morgen.xml"},
-    {"name": "Dit is de Dag", "source": "NPO Radio 1", "category": "Podcast", "type": "listen", "url": "https://podcast.npo.nl/feed/dit-is-de-dag.xml"},
-    {"name": "De Dag", "source": "NOS", "category": "Podcast", "type": "listen", "url": "https://podcast.npo.nl/feed/de-dag.xml"},
-    # Kijken (Video)
-    {"name": "NOS Nieuws Video", "source": "NOS", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=nos"},
-    {"name": "RTL Nieuws Video", "source": "RTL Nieuws", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=rtlnieuws"},
-    {"name": "NOS Jeugdjournaal", "source": "NOS Jeugdjournaal", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=jeugdjournaal"},
-    {"name": "Nieuwsuur Video", "source": "Nieuwsuur", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=Nieuwsuur"},
-    # Onafhankelijke nieuwsbronnen (Lezen & Horen)
+    # Lezen — Onafhankelijke & kritische bronnen (geen DPG / geen mainstream)
     {"name": "Follow the Money", "source": "Follow the Money", "category": "Onafhankelijk", "type": "read", "url": "https://www.ftm.nl/feed"},
     {"name": "De Groene Amsterdammer", "source": "De Groene Amsterdammer", "category": "Onafhankelijk", "type": "read", "url": "https://www.groene.nl/rss.xml"},
     {"name": "Vrij Nederland", "source": "Vrij Nederland", "category": "Onafhankelijk", "type": "read", "url": "https://www.vn.nl/feed/"},
     {"name": "Wynia's Week", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "read", "url": "https://www.wyniasweek.nl/feed/"},
-    {"name": "ThePostOnline", "source": "ThePostOnline", "category": "Onafhankelijk", "type": "read", "url": "https://tpo.nl/feed/"},
+    {"name": "ThePostOnline", "source": "ThePostOnline", "category": "Kritisch", "type": "read", "url": "https://tpo.nl/feed/"},
     {"name": "Indepen", "source": "Indepen", "category": "Onafhankelijk", "type": "read", "url": "https://indepen.nl/feed/"},
     {"name": "De Andere Krant", "source": "De Andere Krant", "category": "Onafhankelijk", "type": "read", "url": "https://deanderekrant.nl/feed/"},
     {"name": "Café Weltschmerz", "source": "Café Weltschmerz", "category": "Onafhankelijk", "type": "read", "url": "https://cafeweltschmerz.nl/feed/"},
     {"name": "Blckbx", "source": "Blckbx", "category": "Onafhankelijk", "type": "read", "url": "https://www.blckbx.tv/feed"},
-    {"name": "NineForNews", "source": "NineForNews", "category": "Onafhankelijk", "type": "read", "url": "https://www.ninefornews.nl/feed/"},
-    {"name": "Argos Onderzoeksjournalistiek", "source": "Argos (VPRO)", "category": "Onafhankelijk", "type": "listen", "url": "https://podcast.npo.nl/feed/argos.xml"},
-    {"name": "Pointer Onderzoeksjournalistiek", "source": "Pointer", "category": "Onafhankelijk", "type": "listen", "url": "https://podcast.npo.nl/feed/pointer.xml"},
-    # Kritisch & opinie (breed spectrum, los van DPG/mainstream)
+    {"name": "NineForNews", "source": "NineForNews", "category": "Kritisch", "type": "read", "url": "https://www.ninefornews.nl/feed/"},
     {"name": "OpinieZ", "source": "OpinieZ", "category": "Kritisch", "type": "read", "url": "https://opiniez.com/feed/"},
     {"name": "Sargasso", "source": "Sargasso", "category": "Kritisch", "type": "read", "url": "https://sargasso.nl/feed/"},
     {"name": "Doorbraak", "source": "Doorbraak", "category": "Kritisch", "type": "read", "url": "https://www.doorbraak.eu/feed/"},
     {"name": "Krapuul", "source": "Krapuul", "category": "Kritisch", "type": "read", "url": "https://www.krapuul.nl/feed/"},
     {"name": "NieuwRechts", "source": "NieuwRechts", "category": "Kritisch", "type": "read", "url": "https://nieuwrechts.nl/rss"},
+    {"name": "Tweakers", "source": "Tweakers", "category": "Tech", "type": "read", "url": "https://feeds.feedburner.com/tweakers/mixed"},
+    # Kijken — Onafhankelijke video's
+    {"name": "Blckbx Video", "source": "Blckbx", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCf4SA-3i1MCLPmNjtNHcm1Q"},
+    {"name": "De Nieuwe Wereld Video", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2LdCiAsuXTM5KxqScV_V8g"},
+    {"name": "Café Weltschmerz Video", "source": "Café Weltschmerz", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UClK9f1anqhuSaqDN5YE-wfw"},
+    {"name": "Follow the Money Video", "source": "Follow the Money", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKG_iuuTgvIFfjkVaKVtnBA"},
+    {"name": "NieuwRechts Video", "source": "NieuwRechts", "category": "Kritisch", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTnnLhVZjFavrqjDFV8wlxQ"},
+    # Horen — Onafhankelijke podcasts
+    {"name": "De Nieuwe Wereld Podcast", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "listen", "url": "https://anchor.fm/s/8746c30/podcast/rss"},
+    {"name": "Wynia's Week Podcast", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.soundcloud.com/users/soundcloud:users:1086140401/sounds.rss"},
+    {"name": "Follow the Money Podcast", "source": "Follow the Money", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.simplecast.com/52mmXcF3"},
+    {"name": "Het Geldspoor (FTM)", "source": "Follow the Money", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.simplecast.com/xOuMqBIt"},
+    {"name": "Blckbx Podcast", "source": "Blckbx", "category": "Onafhankelijk", "type": "listen", "url": "https://rss.buzzsprout.com/2057208.rss"},
+    {"name": "De Andere Krant Podcast", "source": "De Andere Krant", "category": "Onafhankelijk", "type": "listen", "url": "https://media.rss.com/deanderekrant/feed.xml"},
 ]
 
 NS = {
