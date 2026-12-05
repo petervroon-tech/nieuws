@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="nl">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nederlands Openbaar Nieuws — Lezen, Kijken &amp; Horen</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
+
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
@@ -33,19 +35,16 @@
     <section class="search-hero" aria-label="Zoekscherm">
       <form id="searchForm" class="search-box" role="search">
         <span class="search-icon" aria-hidden="true">🔍</span>
-        <input
-          id="searchInput"
-          type="search"
+        <input id="searchInput" type="search"
           placeholder="Zoek in al het Nederlandse nieuws (bijv. politiek, economie, AI, sport, klimaat)…"
-          autocomplete="off"
-          aria-label="Zoek in Nederlands nieuws"
-        />
+          autocomplete="off" aria-label="Zoek in Nederlands nieuws" />
         <button id="clearSearchBtn" class="clear-btn hidden" type="button" aria-label="Zoekopdracht wissen">✕</button>
         <button class="btn btn-primary" type="submit">Zoeken</button>
       </form>
 
       <div class="quick-topics" aria-label="Snelle onderwerpen">
         <span class="quick-label">Snel zoeken:</span>
+        <button class="topic-chip" type="button" data-topic="Onafhankelijk">Onafhankelijk</button>
         <button class="topic-chip" type="button" data-topic="Politiek">Politiek</button>
         <button class="topic-chip" type="button" data-topic="Economie">Economie</button>
         <button class="topic-chip" type="button" data-topic="Tech">Tech &amp; AI</button>
@@ -103,14 +102,9 @@
         <button id="closeVideoModal" class="btn btn-ghost" type="button" aria-label="Sluiten">✕ Sluiten</button>
       </div>
       <div class="video-frame-wrap">
-        <iframe
-          id="videoIframe"
-          src=""
-          title="Nieuwsvideo"
-          frameborder="0"
+        <iframe id="videoIframe" src="" title="Nieuwsvideo" frameborder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
-        ></iframe>
+          allowfullscreen></iframe>
       </div>
     </div>
   </div>
@@ -130,4 +124,5 @@
 
   <script src="./app.js"></script>
 </body>
+
 </html>

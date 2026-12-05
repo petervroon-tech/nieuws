@@ -41,6 +41,19 @@ FEEDS = [
     {"name": "RTL Nieuws Video", "source": "RTL Nieuws", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=rtlnieuws"},
     {"name": "NOS Jeugdjournaal", "source": "NOS Jeugdjournaal", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=jeugdjournaal"},
     {"name": "Nieuwsuur Video", "source": "Nieuwsuur", "category": "Video", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?user=Nieuwsuur"},
+    # Onafhankelijke nieuwsbronnen (Lezen & Horen)
+    {"name": "Follow the Money", "source": "Follow the Money", "category": "Onafhankelijk", "type": "read", "url": "https://www.ftm.nl/feed"},
+    {"name": "De Groene Amsterdammer", "source": "De Groene Amsterdammer", "category": "Onafhankelijk", "type": "read", "url": "https://www.groene.nl/rss.xml"},
+    {"name": "Vrij Nederland", "source": "Vrij Nederland", "category": "Onafhankelijk", "type": "read", "url": "https://www.vn.nl/feed/"},
+    {"name": "Wynia's Week", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "read", "url": "https://www.wyniasweek.nl/feed/"},
+    {"name": "ThePostOnline", "source": "ThePostOnline", "category": "Onafhankelijk", "type": "read", "url": "https://tpo.nl/feed/"},
+    {"name": "Indepen", "source": "Indepen", "category": "Onafhankelijk", "type": "read", "url": "https://indepen.nl/feed/"},
+    {"name": "De Andere Krant", "source": "De Andere Krant", "category": "Onafhankelijk", "type": "read", "url": "https://deanderekrant.nl/feed/"},
+    {"name": "Café Weltschmerz", "source": "Café Weltschmerz", "category": "Onafhankelijk", "type": "read", "url": "https://cafeweltschmerz.nl/feed/"},
+    {"name": "Blckbx", "source": "Blckbx", "category": "Onafhankelijk", "type": "read", "url": "https://www.blckbx.tv/feed"},
+    {"name": "NineForNews", "source": "NineForNews", "category": "Onafhankelijk", "type": "read", "url": "https://www.ninefornews.nl/feed/"},
+    {"name": "Argos Onderzoeksjournalistiek", "source": "Argos (VPRO)", "category": "Onafhankelijk", "type": "listen", "url": "https://podcast.npo.nl/feed/argos.xml"},
+    {"name": "Pointer Onderzoeksjournalistiek", "source": "Pointer", "category": "Onafhankelijk", "type": "listen", "url": "https://podcast.npo.nl/feed/pointer.xml"},
 ]
 
 NS = {
@@ -101,7 +114,7 @@ def fetch_single_feed(feed_cfg: dict) -> tuple[list[dict], dict]:
     try:
         req = urllib.request.Request(feed_cfg["url"], headers=headers)
         with urllib.request.urlopen(req, timeout=6) as resp:
-            data = resp.read()
+            data = resp.read().lstrip()
         root = ET.fromstring(data)
 
         channel_image = ""
