@@ -137,7 +137,7 @@ function filterAndRankItems() {
     counts,
     sources: state.sources,
     lastUpdated: state.lastUpdated,
-    items: filtered.slice(0, 120),
+    items: state.type === "peter" ? filtered : filtered.slice(0, 120),
   };
 }
 

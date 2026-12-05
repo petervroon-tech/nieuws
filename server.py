@@ -241,6 +241,107 @@ def fetch_single_feed(feed_cfg: dict) -> tuple[list[dict], dict]:
     return items, status
 
 
+def fetch_all_youtube_channel_videos(handle: str, source: str, category: str, rss_items: list[dict]) -> list[dict]:
+    """Haal alle video's van een YouTube-kanaal op via de /videos tab + paginatie."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept-Language": "nl-NL,nl;q=0.9,en;q=0.8",
+        "Cookie": "CONSENT=YES+cb.20210328-17-p0.nl+FX+999",
+    }
+    rss_by_id = {x["videoId"]: x for x in rss_items if x.get("videoId")}
+    oldest_rss_ts = min((x["timestamp"] for x in rss_items if x.get("timestamp")), default=time.time())
+
+    def extract(obj, vids, conts):
+        if isinstance(obj, dict):
+            if "lockupViewModel" in obj:
+                lvm = obj["lockupViewModel"]
+                vid = lvm.get("contentId", "")
+                meta = lvm.get("metadata", {}).get("lockupMetadataViewModel", {})
+                title = meta.get("title", {}).get("content", "")
+                rows = meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows", [])
+                extra_parts = []
+                for row in rows:
+                    for part in row.get("metadataParts", []):
+                        txt = part.get("text", {}).get("content", "")
+                        if txt:
+                            extra_parts.append(txt)
+                if vid and title:
+                    vids.append((vid, title, " · ".join(extra_parts)))
+            elif "continuationItemRenderer" in obj:
+                tok = obj["continuationItemRenderer"].get("continuationEndpoint", {}).get("continuationCommand", {}).get("token")
+                if tok:
+                    conts.append(tok)
+            for v in obj.values():
+                extract(v, vids, conts)
+        elif isinstance(obj, list):
+            for i in obj:
+                extract(i, vids, conts)
+
+    try:
+        url = f"https://www.youtube.com/{handle}/videos"
+        html_text = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10).read().decode("utf-8", "ignore")
+        m_data = re.search(r"var ytInitialData = (\{.*?\});</script>", html_text)
+        m_key = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', html_text)
+        m_ver = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html_text)
+        if not (m_data and m_key and m_ver):
+            return []
+        data = json.loads(m_data.group(1))
+        api_key = m_key.group(1)
+        client_ver = m_ver.group(1)
+
+        raw_vids, conts = [], []
+        extract(data, raw_vids, conts)
+        page = 1
+        while conts and page < 40:
+            page += 1
+            tok = conts[0]
+            conts = []
+            payload = json.dumps({
+                "context": {"client": {"clientName": "WEB", "clientVersion": client_ver}},
+                "continuation": tok,
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://www.youtube.com/youtubei/v1/browse?key={api_key}",
+                data=payload,
+                headers={**headers, "Content-Type": "application/json"},
+            )
+            resp = json.loads(urllib.request.urlopen(req, timeout=10).read())
+            prev = len(raw_vids)
+            extract(resp, raw_vids, conts)
+            if len(raw_vids) == prev:
+                break
+
+        seen_ids = set()
+        results = []
+        for idx, (vid, title, extra) in enumerate(raw_vids):
+            if vid in seen_ids:
+                continue
+            seen_ids.add(vid)
+            if vid in rss_by_id:
+                results.append(rss_by_id[vid])
+                continue
+            ts = oldest_rss_ts - ((idx + 1) * 86400)
+            results.append({
+                "id": vid,
+                "title": clean_html(title, 200),
+                "description": clean_html(extra, 240) if extra else f"Video van {source}",
+                "link": f"https://www.youtube.com/watch?v={vid}",
+                "source": source,
+                "feedName": f"{source} Video",
+                "category": category,
+                "type": "watch",
+                "timestamp": ts,
+                "publishedAt": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
+                "image": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                "audioUrl": "",
+                "videoId": vid,
+                "embedUrl": f"https://www.youtube.com/embed/{vid}?autoplay=1",
+            })
+        return results
+    except Exception:
+        return []
+
+
 def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     now = time.time()
     with _cache_lock:
@@ -255,6 +356,14 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
             items, status = fut.result()
             all_items.extend(items)
             statuses.append(status)
+
+    pv_rss = [x for x in all_items if x["source"] == "Peter Vroon"]
+    pv_all = fetch_all_youtube_channel_videos("@petervroon", "Peter Vroon", "Peter Vroon", pv_rss)
+    if pv_all:
+        all_items.extend(pv_all)
+        for s in statuses:
+            if s["source"] == "Peter Vroon":
+                s["count"] = len(pv_all)
 
     seen = set()
     deduped = []
