@@ -20,6 +20,7 @@ const el = {
   resultsGrid: document.getElementById("resultsGrid"),
   emptyState: document.getElementById("emptyState"),
   statusBar: document.getElementById("statusBar"),
+  peterSocialsBar: document.getElementById("peterSocialsBar"),
   lastUpdated: document.getElementById("lastUpdated"),
   refreshBtn: document.getElementById("refreshBtn"),
   helpBtn: document.getElementById("helpBtn"),
@@ -212,6 +213,10 @@ function renderNews(data) {
       minute: "2-digit",
     });
     el.lastUpdated.textContent = `Bijgewerkt om ${t}`;
+  }
+
+  if (el.peterSocialsBar) {
+    el.peterSocialsBar.classList.toggle("hidden", state.type !== "peter");
   }
 
   if (state.query || state.source !== "all") {

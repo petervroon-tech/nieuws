@@ -575,6 +575,54 @@ def fetch_bluescafe_peter_vroon_videos() -> list[dict]:
     return results
 
 
+def load_manual_facebook_videos(page_name: str = "petervroonphoto") -> list[dict]:
+    """Laadt optioneel handmatig toegevoegde Facebook-videolinks uit facebook_videos.json."""
+    from urllib.parse import quote
+    json_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "facebook_videos.json")
+    if not os.path.exists(json_path):
+        return []
+    try:
+        with open(json_path, "r", encoding="utf-8") as f:
+            entries = json.load(f)
+    except Exception:
+        return []
+
+    results = []
+    base_ts = time.time()
+    for idx, entry in enumerate(entries):
+        if isinstance(entry, str):
+            url = entry.strip()
+            title = f"Facebook video ({page_name})"
+            desc = f"Facebook-video van {page_name}"
+        elif isinstance(entry, dict):
+            url = (entry.get("url") or "").strip()
+            title = clean_html(entry.get("title") or f"Facebook video ({page_name})", 200)
+            desc = clean_html(entry.get("description") or f"Facebook-video van {page_name}", 240)
+        else:
+            continue
+        if not url:
+            continue
+        ts = base_ts - ((idx + 1) * 3600)
+        embed_url = f"https://www.facebook.com/plugins/video.php?href={quote(url, safe='')}&show_text=false&autoplay=1"
+        results.append({
+            "id": f"fb-manual-{idx}-{hash(url)}",
+            "title": title,
+            "description": desc,
+            "link": url,
+            "source": "Peter Vroon",
+            "feedName": f"Facebook ({page_name})",
+            "category": "Peter Vroon",
+            "type": "watch",
+            "timestamp": ts,
+            "publishedAt": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
+            "image": "",
+            "audioUrl": "",
+            "videoId": "",
+            "embedUrl": embed_url,
+        })
+    return results
+
+
 def fetch_facebook_page_videos(page_name: str = "petervroonphoto", source: str = "Peter Vroon", category: str = "Peter Vroon") -> list[dict]:
     """Haalt video's op van een Facebook-pagina via de officiële Meta Graph API (vereist META_PAGE_TOKEN)."""
     token = os.environ.get("META_PAGE_TOKEN", "").strip()
@@ -705,6 +753,11 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     if fb_peter:
         all_items.extend(fb_peter)
         statuses.append({"name": "Facebook (petervroonphoto)", "source": "Peter Vroon", "type": "watch", "ok": True, "count": len(fb_peter)})
+
+    fb_manual = load_manual_facebook_videos("petervroonphoto")
+    if fb_manual:
+        all_items.extend(fb_manual)
+        statuses.append({"name": "Facebook Handmatig (petervroonphoto)", "source": "Peter Vroon", "type": "watch", "ok": True, "count": len(fb_manual)})
 
     seen = set()
     deduped = []
