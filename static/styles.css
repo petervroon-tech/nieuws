@@ -359,6 +359,20 @@ body {
   color: #fff;
 }
 
+.tab-btn-gospel {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.tab-btn-gospel:hover {
+  border-color: #f59e0b;
+}
+
+.tab-btn-gospel.active {
+  background: #d97706;
+  border-color: #d97706;
+  color: #fff;
+}
+
 .count-badge {
   font-size: 0.76rem;
   padding: 2px 8px;

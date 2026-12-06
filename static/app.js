@@ -133,6 +133,7 @@ function filterAndRankItems() {
     watch: matched.filter((x) => x.type === "watch").length,
     listen: matched.filter((x) => x.type === "listen").length,
     peter: matched.filter((x) => x.category === "Peter Vroon").length,
+    gospel: matched.filter((x) => x.category === "Gospel").length,
   };
 
   const filtered =
@@ -140,6 +141,8 @@ function filterAndRankItems() {
       ? matched
       : state.type === "peter"
       ? matched.filter((x) => x.category === "Peter Vroon")
+      : state.type === "gospel"
+      ? matched.filter((x) => x.category === "Gospel")
       : matched.filter((x) => x.type === state.type);
 
   if (terms.length) {
@@ -189,6 +192,7 @@ function renderNews(data) {
   document.getElementById("count-watch").textContent = counts.watch;
   document.getElementById("count-listen").textContent = counts.listen;
   document.getElementById("count-peter").textContent = counts.peter;
+  document.getElementById("count-gospel").textContent = counts.gospel;
 
   // Update source dropdown while preserving selection
   const prevSource = state.source;

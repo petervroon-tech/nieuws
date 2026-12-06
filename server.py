@@ -45,6 +45,17 @@ FEEDS = [
     {"name": "Follow the Money Video", "source": "Follow the Money", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKG_iuuTgvIFfjkVaKVtnBA"},
     {"name": "NieuwRechts Video", "source": "NieuwRechts", "category": "Kritisch", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTnnLhVZjFavrqjDFV8wlxQ"},
     {"name": "Peter Vroon Video", "source": "Peter Vroon", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvQyJWhwgdnKs30pndTcu3Q"},
+    # Gospel — Het werk van Jezus, blijheid, aanbidding & events (geen zware dogmatiek)
+    {"name": "Revive.nl", "source": "Revive.nl", "category": "Gospel", "type": "read", "url": "https://revive.nl/feed/"},
+    {"name": "Opwekking.nl", "source": "Opwekking", "category": "Gospel", "type": "read", "url": "https://www.opwekking.nl/feed/"},
+    {"name": "GodReports", "source": "GodReports", "category": "Gospel", "type": "read", "url": "https://www.godreports.com/feed/"},
+    {"name": "Stichting Opwekking Video", "source": "Opwekking", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCJ2tGbAwtpiGscJnR76Vzew"},
+    {"name": "Sela Video", "source": "Sela", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQWpLVKMoxA0b044ChyzWjA"},
+    {"name": "Hillsong Worship Video", "source": "Hillsong Worship", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC4q12NoPNySbVqwpw4iO5Vg"},
+    {"name": "Elevation Worship Video", "source": "Elevation Worship", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSf-NCzjwcnXErUBW_qeFvA"},
+    {"name": "Revive Podcast", "source": "Revive.nl", "category": "Gospel", "type": "listen", "url": "https://anchor.fm/s/4992194c/podcast/rss"},
+    {"name": "Brandstof Podcast", "source": "Groot Nieuws Radio", "category": "Gospel", "type": "listen", "url": "https://www.omnycontent.com/d/playlist/23720574-0158-4c60-a7b3-ae6e012652c4/37b50c95-eed9-4197-bd06-b1f600f28b13/3b923064-068b-4486-9180-b1f600f34368/podcast.rss"},
+    {"name": "Mozaiek0318 Podcast", "source": "Mozaiek", "category": "Gospel", "type": "listen", "url": "https://0318.mozaiek.nl/podcast.xml"},
     # Horen — Onafhankelijke podcasts
     {"name": "De Nieuwe Wereld Podcast", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "listen", "url": "https://anchor.fm/s/8746c30/podcast/rss"},
     {"name": "Wynia's Week Podcast", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.soundcloud.com/users/soundcloud:users:1086140401/sounds.rss"},
@@ -433,6 +444,32 @@ def fetch_bluescafe_peter_vroon_videos() -> list[dict]:
     return results
 
 
+GOSPEL_EXCLUDE = (
+    "dogma", "dogmatiek", "ketterij", "schandaal", "misbruik", "kerkscheuring",
+    "synode", "rechtbank", "aangifte", "veroordeeld", "controverse", "boete",
+    "straf", "oorlog", "politiek debat", "verkiezing", "scandal", "abuse",
+    "heresy", "lawsuit", "indicted", "arrested",
+)
+GOSPEL_POSITIVE = (
+    "jezus", "jesus", "christus", "christ", "god", "heer", "lord", "heilige geest",
+    "holy spirit", "aanbidding", "worship", "praise", "lofprijs", "blij", "blijheid",
+    "joy", "vreugde", "opwekking", "revival", "evangelie", "gospel", "getuigenis",
+    "testimony", "genezing", "healing", "wonder", "miracle", "gebed", "prayer",
+    "conferentie", "event", "concert", "festival", "geloof", "faith", "genade",
+    "grace", "liefde", "love", "doop", "baptism", "pinkster", "kerst", "pasen",
+)
+
+
+def is_joyful_gospel_item(item: dict) -> bool:
+    """Filter Gospel-items op blijheid, het werk van Jezus, aanbidding & events (geen zware dogmatiek)."""
+    text = f"{item.get('title', '')} {item.get('description', '')}".lower()
+    if any(bad in text for bad in GOSPEL_EXCLUDE):
+        return False
+    if item.get("type") == "watch":
+        return True
+    return any(good in text for good in GOSPEL_POSITIVE)
+
+
 def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     now = time.time()
     with _cache_lock:
@@ -465,6 +502,8 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     deduped = []
     all_items.sort(key=lambda x: x["timestamp"], reverse=True)
     for item in all_items:
+        if item.get("category") == "Gospel" and not is_joyful_gospel_item(item):
+            continue
         key = (item["type"], item["title"].lower())
         if key in seen or not item["title"]:
             continue
