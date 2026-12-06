@@ -156,7 +156,7 @@ function filterAndRankItems() {
     sources: state.sources,
     lastUpdated: state.lastUpdated,
     totalFiltered: filtered.length,
-    items: filtered.slice(0, state.displayLimit),
+    items: state.type === "peter" ? filtered : filtered.slice(0, state.displayLimit),
   };
 }
 
