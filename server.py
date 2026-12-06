@@ -575,6 +575,63 @@ def fetch_bluescafe_peter_vroon_videos() -> list[dict]:
     return results
 
 
+def fetch_facebook_page_videos(page_name: str = "petervroonphoto", source: str = "Peter Vroon", category: str = "Peter Vroon") -> list[dict]:
+    """Haalt video's op van een Facebook-pagina via de officiële Meta Graph API (vereist META_PAGE_TOKEN)."""
+    token = os.environ.get("META_PAGE_TOKEN", "").strip()
+    if not token:
+        return []
+
+    from urllib.parse import quote
+    fields = "id,title,description,permalink_url,created_time,picture,source"
+    url = f"https://graph.facebook.com/v19.0/{quote(page_name)}/videos?fields={fields}&limit=50&access_token={quote(token)}"
+    results = []
+    seen_ids = set()
+    pages = 0
+
+    while url and pages < 5:
+        pages += 1
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "PeterVroonNieuws/1.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            break
+
+        for v in data.get("data", []):
+            vid = str(v.get("id", ""))
+            if not vid or vid in seen_ids:
+                continue
+            seen_ids.add(vid)
+            permalink = v.get("permalink_url") or f"https://www.facebook.com/{page_name}/videos/{vid}/"
+            if permalink.startswith("/"):
+                permalink = "https://www.facebook.com" + permalink
+            title = clean_html(v.get("title") or v.get("description") or f"Facebook video ({vid})", 200)
+            desc = clean_html(v.get("description") or f"Facebook-video van {page_name}", 240)
+            ts = parse_timestamp(v.get("created_time", ""))
+            embed_url = f"https://www.facebook.com/plugins/video.php?href={quote(permalink, safe='')}&show_text=false&autoplay=1"
+            results.append({
+                "id": f"fb-{vid}",
+                "title": title,
+                "description": desc,
+                "link": permalink,
+                "source": source,
+                "feedName": f"Facebook ({page_name})",
+                "category": category,
+                "type": "watch",
+                "timestamp": ts,
+                "publishedAt": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat() if ts else "",
+                "image": v.get("picture", ""),
+                "audioUrl": "",
+                "videoId": "",
+                "videoUrl": v.get("source", ""),
+                "embedUrl": embed_url,
+            })
+
+        url = data.get("paging", {}).get("next", "")
+
+    return results
+
+
 GOSPEL_EXCLUDE = (
     "dogma", "dogmatiek", "ketterij", "schandaal", "misbruik", "kerkscheuring",
     "synode", "rechtbank", "aangifte", "veroordeeld", "controverse", "boete",
@@ -643,6 +700,11 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     if bc_peter:
         all_items.extend(bc_peter)
         statuses.append({"name": "Bluescafé Apeldoorn (Peter Vroon)", "source": "Bluescafé Apeldoorn", "type": "watch", "ok": True, "count": len(bc_peter)})
+
+    fb_peter = fetch_facebook_page_videos("petervroonphoto", "Peter Vroon", "Peter Vroon")
+    if fb_peter:
+        all_items.extend(fb_peter)
+        statuses.append({"name": "Facebook (petervroonphoto)", "source": "Peter Vroon", "type": "watch", "ok": True, "count": len(fb_peter)})
 
     seen = set()
     deduped = []

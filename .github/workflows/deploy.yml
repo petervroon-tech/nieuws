@@ -32,6 +32,8 @@ jobs:
           python-version: "3.11"
 
       - name: Verzamel openbaar Nederlands nieuws
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
         run: python3 scripts/build_news.py
 
       - name: Setup Pages

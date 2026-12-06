@@ -40,6 +40,7 @@ const el = {
   videoModalBackdrop: document.getElementById("videoModalBackdrop"),
   closeVideoModal: document.getElementById("closeVideoModal"),
   videoModalTitle: document.getElementById("videoModalTitle"),
+  videoPlayer: document.getElementById("videoPlayer"),
   videoIframe: document.getElementById("videoIframe"),
   articleModal: document.getElementById("articleModal"),
   articleModalBackdrop: document.getElementById("articleModalBackdrop"),
@@ -323,8 +324,27 @@ function renderNews(data) {
 
 function openVideoModal(item) {
   el.videoModalTitle.textContent = item.title;
-  el.videoIframe.src = item.embedUrl;
+  if (item.videoUrl) {
+    el.videoIframe.classList.add("hidden");
+    el.videoIframe.src = "";
+    el.videoPlayer.src = item.videoUrl;
+    el.videoPlayer.classList.remove("hidden");
+    el.videoPlayer.play().catch(() => {});
+  } else {
+    el.videoPlayer.pause();
+    el.videoPlayer.src = "";
+    el.videoPlayer.classList.add("hidden");
+    el.videoIframe.classList.remove("hidden");
+    el.videoIframe.src = item.embedUrl;
+  }
   el.videoModal.classList.remove("hidden");
+}
+
+function closeVideoModal() {
+  el.videoModal.classList.add("hidden");
+  el.videoIframe.src = "";
+  el.videoPlayer.pause();
+  el.videoPlayer.src = "";
 }
 
 let activeArticleItem = null;
@@ -372,11 +392,6 @@ function openArticleModal(item) {
 function closeArticleModal() {
   el.articleModal.classList.add("hidden");
   activeArticleItem = null;
-}
-
-function closeVideoModal() {
-  el.videoModal.classList.add("hidden");
-  el.videoIframe.src = "";
 }
 
 function playAudio(item) {
