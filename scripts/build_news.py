@@ -13,9 +13,10 @@ sys.path.insert(0, ROOT_DIR)
 from server import refresh_cache  # noqa: E402
 
 APP_NAME = "PeterVroon Nieuws"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 FEATURES = [
+    "📖 In-App Bericht-lezer (v1.2.0): Berichten openen voortaan direct binnen de strakke donker-glazen omlijsting van PeterVroon Nieuws zelf (inclusief volledige tekst, afbeelding en voorleesfunctie), zonder dat je naar de originele website wordt weggestuurd.",
     "🎥 Peter Vroon & Bluescafé Apeldoorn (v1.1.0): Alle YouTube-video's van @petervroon én @bluescafeapeldoorn direct opgenomen in het nieuwsoverzicht en gebundeld onder de eigen '🎥 Peter Vroon'-knop met directe videospeler en volledige zoekfunctie.",
     "🏷️ Direct Zichtbare Versie & Update-check (v1.0.0): Prominente versie- en build-badge met groene statuspuls in de bovenbalk, gekoppeld aan version.json met automatische updatecontrole.",
     "💡 Dynamische Help & Handleiding (v1.0.0): Direct toegankelijke Help-modal met ✓ Altijd Actueel badge, volledig gesynchroniseerd met version.json.",

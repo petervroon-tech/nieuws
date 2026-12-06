@@ -80,9 +80,11 @@ NS = {
     "media": "http://search.yahoo.com/mrss/",
     "yt": "http://www.youtube.com/xml/schemas/2015",
     "itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+    "content": "http://purl.org/rss/1.0/modules/content/",
 }
 
 TAG_RE = re.compile(r"<[^>]+>")
+BLOCK_TAG_RE = re.compile(r"</(?:p|div|li|h[1-6]|blockquote)>|<br\s*/?>", re.IGNORECASE)
 IMG_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.IGNORECASE)
 WHITESPACE_RE = re.compile(r"\s+")
 
@@ -103,6 +105,19 @@ def clean_html(raw: str, max_len: int = 280) -> str:
     if len(text) > max_len:
         text = text[: max_len - 1].rstrip() + "…"
     return text
+
+
+def clean_article_text(raw: str, max_len: int = 4500) -> str:
+    if not raw:
+        return ""
+    text = html.unescape(raw)
+    text = BLOCK_TAG_RE.sub("\n\n", text)
+    text = TAG_RE.sub(" ", text)
+    paragraphs = [WHITESPACE_RE.sub(" ", p).strip() for p in text.split("\n\n")]
+    joined = "\n\n".join(p for p in paragraphs if p)
+    if len(joined) > max_len:
+        joined = joined[: max_len - 1].rstrip() + "…"
+    return joined
 
 
 def parse_timestamp(date_str: str) -> float:
@@ -183,6 +198,7 @@ def fetch_single_feed(feed_cfg: dict) -> tuple[list[dict], dict]:
                 title = clean_html(item.findtext("title", ""), 200)
                 link = (item.findtext("link", "") or "").strip()
                 desc_raw = item.findtext("description", "") or ""
+                content_raw = item.findtext("content:encoded", "", NS) or desc_raw
                 pub_str = item.findtext("pubDate", "") or item.findtext("{http://purl.org/dc/elements/1.1/}date", "")
                 ts = parse_timestamp(pub_str)
 
@@ -220,6 +236,7 @@ def fetch_single_feed(feed_cfg: dict) -> tuple[list[dict], dict]:
                     "id": link or audio_url or title,
                     "title": title,
                     "description": clean_html(desc_raw, 260),
+                    "fullText": clean_article_text(content_raw, 4500),
                     "link": link or audio_url,
                     "source": feed_cfg["source"],
                     "feedName": feed_cfg["name"],

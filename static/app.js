@@ -41,6 +41,17 @@ const el = {
   closeVideoModal: document.getElementById("closeVideoModal"),
   videoModalTitle: document.getElementById("videoModalTitle"),
   videoIframe: document.getElementById("videoIframe"),
+  articleModal: document.getElementById("articleModal"),
+  articleModalBackdrop: document.getElementById("articleModalBackdrop"),
+  closeArticleModal: document.getElementById("closeArticleModal"),
+  articleModalTitle: document.getElementById("articleModalTitle"),
+  articleModalSource: document.getElementById("articleModalSource"),
+  articleModalTime: document.getElementById("articleModalTime"),
+  articleModalImageWrap: document.getElementById("articleModalImageWrap"),
+  articleModalImage: document.getElementById("articleModalImage"),
+  articleModalText: document.getElementById("articleModalText"),
+  articleModalSpeak: document.getElementById("articleModalSpeak"),
+  articleModalExternal: document.getElementById("articleModalExternal"),
   audioBar: document.getElementById("audioBar"),
   audioElement: document.getElementById("audioElement"),
   audioTitle: document.getElementById("audioTitle"),
@@ -233,17 +244,15 @@ function renderNews(data) {
     let actionsHtml = "";
     if (item.type === "watch" && item.embedUrl) {
       actionsHtml += `<button class="action-btn primary" type="button" data-action="watch">▶ Bekijk video</button>`;
-    }
-    if (item.type === "listen" && item.audioUrl) {
+    } else if (item.type === "listen" && item.audioUrl) {
       actionsHtml += `<button class="action-btn primary" type="button" data-action="listen">🎧 Luister nu</button>`;
+    } else {
+      actionsHtml += `<button class="action-btn primary" type="button" data-action="read">📖 Lees bericht</button>`;
     }
     if (item.type === "read" && "speechSynthesis" in window) {
       const isSpeaking = state.speakingId === item.id;
       actionsHtml += `<button class="action-btn" type="button" data-action="speak">${isSpeaking ? "⏹ Stop voorlezen" : "🔊 Voorlezen"
         }</button>`;
-    }
-    if (item.link) {
-      actionsHtml += `<a class="action-btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">Open bron ↗</a>`;
     }
 
     card.innerHTML = `
@@ -257,7 +266,7 @@ function renderNews(data) {
           <span>${formatRelativeTime(item.publishedAt)}</span>
         </div>
         <h2 class="card-title">
-          <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">
+          <a href="${escapeHtml(item.link)}" data-action="open-item">
             ${highlightText(item.title, state.query)}
           </a>
         </h2>
@@ -269,6 +278,18 @@ function renderNews(data) {
       </div>
     `;
 
+    const titleLink = card.querySelector('[data-action="open-item"]');
+    if (titleLink) {
+      titleLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (item.type === "watch" && item.embedUrl) openVideoModal(item);
+        else if (item.type === "listen" && item.audioUrl) playAudio(item);
+        else openArticleModal(item);
+      });
+    }
+    card.querySelectorAll('[data-action="read"]').forEach((btn) => {
+      btn.addEventListener("click", () => openArticleModal(item));
+    });
     card.querySelectorAll('[data-action="watch"]').forEach((btn) => {
       btn.addEventListener("click", () => openVideoModal(item));
     });
@@ -300,6 +321,45 @@ function openVideoModal(item) {
   el.videoModalTitle.textContent = item.title;
   el.videoIframe.src = item.embedUrl;
   el.videoModal.classList.remove("hidden");
+}
+
+let activeArticleItem = null;
+function openArticleModal(item) {
+  activeArticleItem = item;
+  el.articleModalSource.textContent = `${item.source} · ${item.category}`;
+  el.articleModalTime.textContent = formatRelativeTime(item.publishedAt);
+  el.articleModalTitle.textContent = item.title;
+
+  if (item.image) {
+    el.articleModalImage.src = item.image;
+    el.articleModalImageWrap.classList.remove("hidden");
+  } else {
+    el.articleModalImageWrap.classList.add("hidden");
+  }
+
+  const rawText = item.fullText || item.description || "Geen uitgebreide tekst beschikbaar in de feed.";
+  el.articleModalText.innerHTML = "";
+  rawText.split(/\n\n+/).forEach((para) => {
+    const p = document.createElement("p");
+    p.innerHTML = highlightText(para, state.query);
+    el.articleModalText.appendChild(p);
+  });
+
+  if (item.link) {
+    el.articleModalExternal.href = item.link;
+    el.articleModalExternal.classList.remove("hidden");
+  } else {
+    el.articleModalExternal.classList.add("hidden");
+  }
+
+  el.articleModalSpeak.textContent =
+    state.speakingId === item.id ? "⏹ Stop voorlezen" : "🔊 Voorlezen";
+  el.articleModal.classList.remove("hidden");
+}
+
+function closeArticleModal() {
+  el.articleModal.classList.add("hidden");
+  activeArticleItem = null;
 }
 
 function closeVideoModal() {
@@ -425,6 +485,16 @@ el.resetAllBtn.addEventListener("click", () => {
 // Modal & audio bar
 el.closeVideoModal.addEventListener("click", closeVideoModal);
 el.videoModalBackdrop.addEventListener("click", closeVideoModal);
+el.closeArticleModal.addEventListener("click", closeArticleModal);
+el.articleModalBackdrop.addEventListener("click", closeArticleModal);
+el.articleModalSpeak.addEventListener("click", () => {
+  if (!activeArticleItem) return;
+  const textToRead = {
+    ...activeArticleItem,
+    description: activeArticleItem.fullText || activeArticleItem.description,
+  };
+  toggleSpeak(textToRead, el.articleModalSpeak);
+});
 let toastTimer = null;
 function showToast(msg) {
   el.feedbackToast.textContent = msg;
@@ -479,6 +549,7 @@ el.helpModalBackdrop.addEventListener("click", () => el.helpModal.classList.add(
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!el.videoModal.classList.contains("hidden")) closeVideoModal();
+    if (!el.articleModal.classList.contains("hidden")) closeArticleModal();
     if (!el.helpModal.classList.contains("hidden")) el.helpModal.classList.add("hidden");
   }
 });
