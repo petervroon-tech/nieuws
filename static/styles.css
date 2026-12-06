@@ -386,6 +386,19 @@ body {
   color: #fff;
 }
 
+.source-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn.active-toggle {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
 .select-input {
   background: var(--surface-solid);
   color: var(--text);
@@ -408,6 +421,21 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 18px;
   margin-top: 18px;
+}
+
+.results-grid.wide-view {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  gap: 18px;
+  padding-bottom: 12px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.results-grid.wide-view .card {
+  flex: 0 0 min(460px, 84vw);
+  scroll-snap-align: start;
 }
 
 .card {
@@ -661,6 +689,17 @@ mark {
 .modal-header h2 {
   margin: 0;
   font-size: 1rem;
+}
+
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-content.theater-mode {
+  max-width: 96vw;
+  width: 96vw;
 }
 
 .video-frame-wrap {

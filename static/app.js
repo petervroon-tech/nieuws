@@ -17,6 +17,7 @@ const el = {
   topicChips: document.querySelectorAll(".topic-chip"),
   tabBtns: document.querySelectorAll(".tab-btn"),
   sourceSelect: document.getElementById("sourceSelect"),
+  wideViewBtn: document.getElementById("wideViewBtn"),
   resultsGrid: document.getElementById("resultsGrid"),
   emptyState: document.getElementById("emptyState"),
   statusBar: document.getElementById("statusBar"),
@@ -38,6 +39,7 @@ const el = {
   resetAllBtn: document.getElementById("resetAllBtn"),
   videoModal: document.getElementById("videoModal"),
   videoModalBackdrop: document.getElementById("videoModalBackdrop"),
+  theaterVideoBtn: document.getElementById("theaterVideoBtn"),
   closeVideoModal: document.getElementById("closeVideoModal"),
   videoModalTitle: document.getElementById("videoModalTitle"),
   videoIframe: document.getElementById("videoIframe"),
@@ -497,6 +499,29 @@ el.resetAllBtn.addEventListener("click", () => {
 // Modal & audio bar
 el.closeVideoModal.addEventListener("click", closeVideoModal);
 el.videoModalBackdrop.addEventListener("click", closeVideoModal);
+el.theaterVideoBtn.addEventListener("click", () => {
+  const modalBox = el.videoModal.querySelector(".modal-content");
+  modalBox.classList.toggle("theater-mode");
+  const isTheater = modalBox.classList.contains("theater-mode");
+  el.theaterVideoBtn.classList.toggle("active-toggle", isTheater);
+  const frameWrap = el.videoModal.querySelector(".video-frame-wrap");
+  if (isTheater && frameWrap && frameWrap.requestFullscreen) {
+    frameWrap.requestFullscreen().catch(() => {});
+  } else if (!isTheater && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+// Breedte / horizontale weergave toggle
+if (localStorage.getItem("wideView") === "1") {
+  el.resultsGrid.classList.add("wide-view");
+  el.wideViewBtn.classList.add("active-toggle");
+}
+el.wideViewBtn.addEventListener("click", () => {
+  const isWide = el.resultsGrid.classList.toggle("wide-view");
+  el.wideViewBtn.classList.toggle("active-toggle", isWide);
+  localStorage.setItem("wideView", isWide ? "1" : "0");
+});
 el.closeArticleModal.addEventListener("click", closeArticleModal);
 el.articleModalBackdrop.addEventListener("click", closeArticleModal);
 el.articleModalSpeak.addEventListener("click", () => {

@@ -88,6 +88,9 @@
       </div>
 
       <div class="source-filter">
+        <button id="wideViewBtn" class="btn btn-ghost" type="button" title="Wissel tussen verticaal raster en brede horizontale weergave">
+          ⬌ Breedte
+        </button>
         <label for="sourceSelect" class="sr-only">Filter op bron</label>
         <select id="sourceSelect" class="select-input">
           <option value="all">Alle bronnen</option>
@@ -144,7 +147,10 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="videoModalTitle">Video afspelen</h2>
-        <button id="closeVideoModal" class="btn btn-ghost" type="button" aria-label="Sluiten">✕ Sluiten</button>
+        <div class="modal-header-actions">
+          <button id="theaterVideoBtn" class="btn btn-ghost" type="button" title="Breedbeeld / Volledig scherm">⛶ Breedbeeld</button>
+          <button id="closeVideoModal" class="btn btn-ghost" type="button" aria-label="Sluiten">✕ Sluiten</button>
+        </div>
       </div>
       <div class="video-frame-wrap">
         <iframe id="videoIframe" src="" title="Nieuwsvideo" frameborder="0"
