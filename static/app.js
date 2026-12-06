@@ -334,20 +334,28 @@ function openArticleModal(item) {
   el.articleModalTime.textContent = formatRelativeTime(item.publishedAt);
   el.articleModalTitle.textContent = item.title;
 
-  if (item.image) {
+  const hasFullHtml = Boolean(item.fullHtml && item.fullHtml.trim());
+  const imgAlreadyInBody =
+    hasFullHtml && item.image && item.fullHtml.includes(item.image);
+
+  if (item.image && !imgAlreadyInBody) {
     el.articleModalImage.src = item.image;
     el.articleModalImageWrap.classList.remove("hidden");
   } else {
     el.articleModalImageWrap.classList.add("hidden");
   }
 
-  const rawText = item.fullText || item.description || "Geen uitgebreide tekst beschikbaar in de feed.";
   el.articleModalText.innerHTML = "";
-  rawText.split(/\n\n+/).forEach((para) => {
-    const p = document.createElement("p");
-    p.innerHTML = highlightText(para, state.query);
-    el.articleModalText.appendChild(p);
-  });
+  if (hasFullHtml) {
+    el.articleModalText.innerHTML = item.fullHtml;
+  } else {
+    const rawText = item.fullText || item.description || "Geen uitgebreide tekst beschikbaar in de feed.";
+    rawText.split(/\n\n+/).forEach((para) => {
+      const p = document.createElement("p");
+      p.innerHTML = highlightText(para, state.query);
+      el.articleModalText.appendChild(p);
+    });
+  }
 
   if (item.link) {
     el.articleModalExternal.href = item.link;

@@ -5,13 +5,14 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import html
+from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import re
 import threading
 import time
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -114,7 +115,7 @@ def clean_html(raw: str, max_len: int = 280) -> str:
     return text
 
 
-def clean_article_text(raw: str, max_len: int = 4500) -> str:
+def clean_article_text(raw: str, max_len: int = 40000) -> str:
     if not raw:
         return ""
     text = html.unescape(raw)
@@ -125,6 +126,139 @@ def clean_article_text(raw: str, max_len: int = 4500) -> str:
     if len(joined) > max_len:
         joined = joined[: max_len - 1].rstrip() + "…"
     return joined
+
+
+ALLOWED_TAGS = {
+    "p", "br", "h2", "h3", "h4", "blockquote", "ul", "ol", "li",
+    "strong", "b", "em", "i", "figure", "figcaption", "a",
+    "img", "video", "source", "iframe", "picture",
+}
+VOID_TAGS = {"br", "img", "source"}
+SKIP_SUBTREE_TAGS = {"script", "style", "noscript", "svg", "form", "button", "nav", "header", "footer", "aside"}
+ALLOWED_IFRAME_HOSTS = (
+    "youtube.com", "www.youtube.com", "www.youtube-nocookie.com", "youtu.be",
+    "player.vimeo.com", "vimeo.com", "rumble.com", "open.spotify.com",
+)
+
+
+class ArticleHTMLSanitizer(HTMLParser):
+    def __init__(self, base_url: str = ""):
+        super().__init__(convert_charrefs=True)
+        self.base_url = base_url
+        self.parts = []
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs):
+        tag = tag.lower()
+        if tag in SKIP_SUBTREE_TAGS:
+            self.skip_depth += 1
+            return
+        if self.skip_depth > 0 or tag not in ALLOWED_TAGS:
+            return
+
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if tag == "img":
+            src = attr_map.get("data-src") or attr_map.get("data-lazy-src") or attr_map.get("src") or ""
+            if not src or src.startswith("data:image/gif") or "1x1" in src:
+                return
+            src = urljoin(self.base_url, src)
+            alt = html.escape(attr_map.get("alt", ""), quote=True)
+            self.parts.append(f'<img src="{html.escape(src, quote=True)}" alt="{alt}" loading="lazy">')
+            return
+        if tag == "iframe":
+            src = attr_map.get("src") or attr_map.get("data-src") or ""
+            host = urlparse(src).netloc.lower()
+            if not src or not any(host == h or host.endswith("." + h) for h in ALLOWED_IFRAME_HOSTS):
+                return
+            src = urljoin(self.base_url, src)
+            self.parts.append(
+                f'<iframe src="{html.escape(src, quote=True)}" loading="lazy" allowfullscreen frameborder="0">'
+            )
+            return
+        if tag == "video":
+            src = attr_map.get("src") or ""
+            poster = attr_map.get("poster") or ""
+            attrs_out = ['controls', 'playsinline', 'preload="metadata"']
+            if src:
+                attrs_out.append(f'src="{html.escape(urljoin(self.base_url, src), quote=True)}"')
+            if poster:
+                attrs_out.append(f'poster="{html.escape(urljoin(self.base_url, poster), quote=True)}"')
+            self.parts.append(f"<video {' '.join(attrs_out)}>")
+            return
+        if tag == "source":
+            src = attr_map.get("src") or ""
+            if not src:
+                return
+            typ = html.escape(attr_map.get("type", ""), quote=True)
+            type_attr = f' type="{typ}"' if typ else ""
+            self.parts.append(f'<source src="{html.escape(urljoin(self.base_url, src), quote=True)}"{type_attr}>')
+            return
+        if tag == "a":
+            href = attr_map.get("href") or ""
+            if href.startswith(("http://", "https://", "/")):
+                href = urljoin(self.base_url, href)
+                self.parts.append(f'<a href="{html.escape(href, quote=True)}" target="_blank" rel="noopener noreferrer">')
+                return
+            self.parts.append("<span>")
+            return
+        self.parts.append(f"<{tag}>")
+
+    def handle_endtag(self, tag: str):
+        tag = tag.lower()
+        if tag in SKIP_SUBTREE_TAGS:
+            if self.skip_depth > 0:
+                self.skip_depth -= 1
+            return
+        if self.skip_depth > 0 or tag not in ALLOWED_TAGS or tag in VOID_TAGS:
+            return
+        self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data: str):
+        if self.skip_depth == 0:
+            self.parts.append(html.escape(data))
+
+
+def sanitize_article_html(raw_html: str, base_url: str = "", max_len: int = 50000) -> str:
+    if not raw_html:
+        return ""
+    parser = ArticleHTMLSanitizer(base_url=base_url)
+    try:
+        parser.feed(raw_html)
+        parser.close()
+    except Exception:
+        return ""
+    out = "".join(parser.parts).strip()
+    if len(out) > max_len:
+        out = out[:max_len]
+    return out
+
+
+ARTICLE_BLOCK_RE = re.compile(r"<article\b[^>]*>(.*?)</article>", re.IGNORECASE | re.DOTALL)
+MAIN_BLOCK_RE = re.compile(r"<main\b[^>]*>(.*?)</main>", re.IGNORECASE | re.DOTALL)
+
+
+def enrich_article_from_page(item: dict) -> None:
+    """Haalt volledige artikel-HTML (inclusief foto's en video's) op als de RSS-feed alleen een samenvatting bevat."""
+    url = item.get("link", "")
+    if not url or not url.startswith(("http://", "https://")):
+        return
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            page_html = resp.read().decode("utf-8", errors="ignore")
+        m = ARTICLE_BLOCK_RE.search(page_html) or MAIN_BLOCK_RE.search(page_html)
+        if not m:
+            return
+        extracted_html = sanitize_article_html(m.group(1), base_url=url)
+        extracted_text = clean_article_text(extracted_html)
+        if len(extracted_text) > len(item.get("fullText", "")):
+            item["fullHtml"] = extracted_html
+            item["fullText"] = extracted_text
+    except Exception:
+        return
 
 
 def parse_timestamp(date_str: str) -> float:
@@ -243,7 +377,8 @@ def fetch_single_feed(feed_cfg: dict) -> tuple[list[dict], dict]:
                     "id": link or audio_url or title,
                     "title": title,
                     "description": clean_html(desc_raw, 260),
-                    "fullText": clean_article_text(content_raw, 4500),
+                    "fullText": clean_article_text(content_raw),
+                    "fullHtml": sanitize_article_html(content_raw, base_url=link),
                     "link": link or audio_url,
                     "source": feed_cfg["source"],
                     "feedName": feed_cfg["name"],
@@ -522,6 +657,14 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
             continue
         seen.add(key)
         deduped.append(item)
+
+    to_enrich = [
+        item for item in deduped
+        if item["type"] == "read" and len(item.get("fullText", "")) < 600
+    ][:120]
+    if to_enrich:
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            list(pool.map(enrich_article_from_page, to_enrich))
 
     updated_at = time.time()
     with _cache_lock:
