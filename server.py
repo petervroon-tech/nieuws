@@ -21,10 +21,8 @@ CACHE_TTL_SECONDS = 300
 MAX_ITEMS_PER_FEED = 30
 
 FEEDS = [
-    # Lezen — Onafhankelijke & kritische bronnen (geen DPG / geen mainstream)
+    # Lezen — Onafhankelijke & kritische bronnen (geen DPG / mainstream / linkse activisme)
     {"name": "Follow the Money", "source": "Follow the Money", "category": "Onafhankelijk", "type": "read", "url": "https://www.ftm.nl/feed"},
-    {"name": "De Groene Amsterdammer", "source": "De Groene Amsterdammer", "category": "Onafhankelijk", "type": "read", "url": "https://www.groene.nl/rss.xml"},
-    {"name": "Vrij Nederland", "source": "Vrij Nederland", "category": "Onafhankelijk", "type": "read", "url": "https://www.vn.nl/feed/"},
     {"name": "Wynia's Week", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "read", "url": "https://www.wyniasweek.nl/feed/"},
     {"name": "ThePostOnline", "source": "ThePostOnline", "category": "Kritisch", "type": "read", "url": "https://tpo.nl/feed/"},
     {"name": "Indepen", "source": "Indepen", "category": "Onafhankelijk", "type": "read", "url": "https://indepen.nl/feed/"},
@@ -33,9 +31,7 @@ FEEDS = [
     {"name": "Blckbx", "source": "Blckbx", "category": "Onafhankelijk", "type": "read", "url": "https://www.blckbx.tv/feed"},
     {"name": "NineForNews", "source": "NineForNews", "category": "Kritisch", "type": "read", "url": "https://www.ninefornews.nl/feed/"},
     {"name": "OpinieZ", "source": "OpinieZ", "category": "Kritisch", "type": "read", "url": "https://opiniez.com/feed/"},
-    {"name": "Sargasso", "source": "Sargasso", "category": "Kritisch", "type": "read", "url": "https://sargasso.nl/feed/"},
     {"name": "Doorbraak", "source": "Doorbraak", "category": "Kritisch", "type": "read", "url": "https://www.doorbraak.eu/feed/"},
-    {"name": "Krapuul", "source": "Krapuul", "category": "Kritisch", "type": "read", "url": "https://www.krapuul.nl/feed/"},
     {"name": "NieuwRechts", "source": "NieuwRechts", "category": "Kritisch", "type": "read", "url": "https://nieuwrechts.nl/rss"},
     {"name": "Tweakers", "source": "Tweakers", "category": "Tech", "type": "read", "url": "https://feeds.feedburner.com/tweakers/mixed"},
     # Kijken — Onafhankelijke video's
@@ -72,24 +68,16 @@ FEEDS = [
     {"name": "Blckbx Podcast", "source": "Blckbx", "category": "Onafhankelijk", "type": "listen", "url": "https://rss.buzzsprout.com/2057208.rss"},
     {"name": "De Andere Krant Podcast", "source": "De Andere Krant", "category": "Onafhankelijk", "type": "listen", "url": "https://media.rss.com/deanderekrant/feed.xml"},
     # Engels — Kritisch & onafhankelijk (Lezen)
-    {"name": "The Intercept", "source": "The Intercept", "category": "Kritisch Engels", "type": "read", "url": "https://theintercept.com/feed/?rss"},
     {"name": "ProPublica", "source": "ProPublica", "category": "Kritisch Engels", "type": "read", "url": "https://www.propublica.org/feeds/propublica/main"},
     {"name": "UnHerd", "source": "UnHerd", "category": "Kritisch Engels", "type": "read", "url": "https://unherd.com/feed/"},
     {"name": "The Free Press", "source": "The Free Press", "category": "Kritisch Engels", "type": "read", "url": "https://www.thefp.com/feed"},
     {"name": "Reclaim The Net", "source": "Reclaim The Net", "category": "Kritisch Engels", "type": "read", "url": "https://reclaimthenet.org/feed/"},
     {"name": "404 Media", "source": "404 Media", "category": "Kritisch Engels", "type": "read", "url": "https://www.404media.co/rss/"},
-    {"name": "Consortium News", "source": "Consortium News", "category": "Kritisch Engels", "type": "read", "url": "https://consortiumnews.com/feed/"},
-    {"name": "ScheerPost", "source": "ScheerPost", "category": "Kritisch Engels", "type": "read", "url": "https://scheerpost.com/feed/"},
     {"name": "Antiwar.com", "source": "Antiwar.com", "category": "Kritisch Engels", "type": "read", "url": "https://original.antiwar.com/feed/"},
     {"name": "ZeroHedge", "source": "ZeroHedge", "category": "Kritisch Engels", "type": "read", "url": "https://feeds.feedburner.com/zerohedge/feed"},
-    {"name": "Declassified UK", "source": "Declassified UK", "category": "Kritisch Engels", "type": "read", "url": "https://www.declassifieduk.org/feed/"},
     # Engels — Kritisch & onafhankelijk (Kijken)
-    {"name": "Breaking Points Video", "source": "Breaking Points", "category": "Kritisch Engels", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCDRIjKy6eZOvKtOELtTdeUA"},
     {"name": "UnHerd Video", "source": "UnHerd", "category": "Kritisch Engels", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMxiv15iK_MFayY_3fU9loQ"},
-    {"name": "The Grayzone Video", "source": "The Grayzone", "category": "Kritisch Engels", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCEXR8pRTkE2vFeJePNe9UcQ"},
     # Engels — Kritisch & onafhankelijk (Horen)
-    {"name": "Breaking Points Podcast", "source": "Breaking Points", "category": "Kritisch Engels", "type": "listen", "url": "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/e7fd5ae7-7621-4e41-9b85-b0ab0164b634/4c1a5135-4197-47c9-b19b-b0ab0164b667/podcast.rss"},
-    {"name": "The Intercept Briefing", "source": "The Intercept", "category": "Kritisch Engels", "type": "listen", "url": "https://feeds.acast.com/public/shows/f5b64019-68c3-57d4-b70b-043e63e5cbf6"},
     {"name": "UnHerd Podcast", "source": "UnHerd", "category": "Kritisch Engels", "type": "listen", "url": "https://feeds.acast.com/public/shows/5fad6d24bc034454b53fe011"},
     {"name": "Honestly with Bari Weiss", "source": "The Free Press", "category": "Kritisch Engels", "type": "listen", "url": "https://feeds.megaphone.fm/RSV2347142881"},
 ]
@@ -468,6 +456,21 @@ GOSPEL_POSITIVE = (
 )
 
 
+BLOCKED_PATTERNS = (
+    "free palestine", "pro-palestin", "pro palestin", "from the river to the sea",
+    "intifada", "gaza genocide", "genocide in gaza", "stop arming israel",
+    "boycott israel", "apartheid israel", "palestinian resistance",
+    "hamas", "hezbollah", "islam is peace", "ramadan mubarak", "eid mubarak",
+    "allahu akbar", "subhanallah", "alhamdulillah", "mashallah",
+)
+
+
+def is_blocked_content(item: dict) -> bool:
+    """Filter pro-Palestina, Hamas en islam-verheerlijkende berichten uit."""
+    text = f"{item.get('title', '')} {item.get('description', '')}".lower()
+    return any(p in text for p in BLOCKED_PATTERNS)
+
+
 def is_joyful_gospel_item(item: dict) -> bool:
     """Filter Gospel-items op blijheid, het werk van Jezus, aanbidding & events (geen zware dogmatiek)."""
     text = f"{item.get('title', '')} {item.get('description', '')}".lower()
@@ -510,6 +513,8 @@ def refresh_cache(force: bool = False) -> tuple[list[dict], list[dict], float]:
     deduped = []
     all_items.sort(key=lambda x: x["timestamp"], reverse=True)
     for item in all_items:
+        if is_blocked_content(item):
+            continue
         if item.get("category") == "Gospel" and not is_joyful_gospel_item(item):
             continue
         key = (item["type"], item["title"].lower())
