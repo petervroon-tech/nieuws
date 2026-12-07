@@ -73,8 +73,8 @@ def write_version_json(now_iso: str) -> str:
 
 
 def main() -> None:
-    items, statuses, last_updated = refresh_cache(force=True)
-    now_iso = datetime.fromtimestamp(last_updated, tz=timezone.utc).isoformat()
+    items, statuses, _ = refresh_cache(force=True)
+    now_iso = datetime.now(timezone.utc).isoformat()
     sources = sorted({item["source"] for item in items})
     out_dir = os.path.join(ROOT_DIR, "static", "data")
     os.makedirs(out_dir, exist_ok=True)

@@ -170,8 +170,7 @@ async function fetchNews(forceRefresh = false) {
 
   el.resultsGrid.style.opacity = "0.6";
   try {
-    const bust = forceRefresh ? `?t=${Date.now()}` : "";
-    const res = await fetch(`./data/news.json${bust}`);
+    const res = await fetch(`./data/news.json?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     state.allItems = data.items || [];
