@@ -16,7 +16,7 @@ APP_NAME = "PeterVroon Nieuws"
 APP_VERSION = "1.4.0"
 
 FEATURES = [
-    "🔊 Verbeterde Voorleesfunctie & Alleen Nederlands (v1.4.0): Voorlezen opgedeeld in zinnen met automatische Nederlandse stemselectie (zodat Safari & Chrome betrouwbaar geluid geven) en alle Engelstalige berichten verwijderd.",
+    "🔊 Natuurlijke Vrouwenstem & Alleen Nederlands (v1.4.0): Voorlezen kiest automatisch de meest natuurlijke Nederlandse vrouwenstem (zoals Fenna, Colette, Claire, Lotte of Google Nederlands), opgedeeld in vloeiende zinnen, en alle Engelstalige berichten zijn verwijderd.",
     "✝️ Rubriek Gospel (v1.3.0): Nieuwe rubriek met alleen blijde berichten, events, aanbiddingsmuziek en podcasts over het werk van Jezus (Opwekking, Sela, Doorbrekers, Revive.nl, Groot Nieuws Radio, Mozaiek) — gefilterd zonder zware dogmatiek.",
     "📖 In-App Bericht-lezer (v1.2.0): Berichten openen voortaan direct binnen de strakke donker-glazen omlijsting van PeterVroon Nieuws zelf (inclusief volledige tekst, afbeelding en voorleesfunctie), zonder dat je naar de originele website wordt weggestuurd.",
     "🎥 Peter Vroon & Bluescafé Apeldoorn (v1.1.0): Alle YouTube-video's van @petervroon én @bluescafeapeldoorn direct opgenomen in het nieuwsoverzicht en gebundeld onder de eigen '🎥 Peter Vroon'-knop met directe videospeler en volledige zoekfunctie.",

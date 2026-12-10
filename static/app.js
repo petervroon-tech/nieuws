@@ -402,14 +402,33 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
 }
 
+function scoreDutchVoice(v) {
+  const name = (v.name || "").toLowerCase();
+  const lang = (v.lang || "").toLowerCase();
+  if (!lang.startsWith("nl")) return -1000;
+
+  let score = 0;
+  // Voorkeur voor Nederlands (NL) boven Vlaams
+  if (lang === "nl-nl" || lang === "nl_nl") score += 20;
+
+  // Sterke voorkeur voor natuurlijke / neurale / hoogwaardige vrouwenstemmen
+  if (/natural|neural|online|premium|enhanced|siri|wavenet/.test(name)) score += 60;
+  if (/fenna|colette|claire|lotte|ellen|sara|anna|nora|fleur|anne|google nederlands/.test(name)) score += 50;
+
+  // Vermijd mannenstemmen en oude robotstemmen
+  if (/xander|maarten|ruben|arnaud|frank|daan|bart|pieter/.test(name)) score -= 80;
+  if (/espeak|compact|festival|mbrola/.test(name)) score -= 60;
+
+  return score;
+}
+
 function pickDutchVoice() {
   const voices = cachedVoices.length ? cachedVoices : refreshVoices();
-  return (
-    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("nl")) ||
-    voices.find((v) => v.default) ||
-    voices[0] ||
-    null
-  );
+  const dutch = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("nl"));
+  if (dutch.length) {
+    return [...dutch].sort((a, b) => scoreDutchVoice(b) - scoreDutchVoice(a))[0];
+  }
+  return voices.find((v) => v.default) || voices[0] || null;
 }
 
 function splitSpeechChunks(text, maxLen = 190) {
@@ -483,7 +502,8 @@ function toggleSpeak(item, btn) {
     }
     const u = new SpeechSynthesisUtterance(chunks[idx]);
     u.lang = "nl-NL";
-    u.rate = 1.0;
+    u.rate = 0.97;
+    u.pitch = 1.03;
     if (voice) u.voice = voice;
     u.onend = () => {
       if (myToken !== speechToken) return;
