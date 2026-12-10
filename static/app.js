@@ -388,27 +388,125 @@ function playAudio(item) {
   el.audioElement.play().catch(() => { });
 }
 
-function toggleSpeak(item, btn) {
-  if (!("speechSynthesis" in window)) return;
-  if (state.speakingId === item.id) {
-    window.speechSynthesis.cancel();
-    state.speakingId = null;
-    btn.textContent = "🔊 Voorlezen";
-    return;
+let speechToken = 0;
+let cachedVoices = [];
+
+function refreshVoices() {
+  if (!("speechSynthesis" in window)) return [];
+  cachedVoices = window.speechSynthesis.getVoices() || [];
+  return cachedVoices;
+}
+
+if ("speechSynthesis" in window) {
+  refreshVoices();
+  window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+}
+
+function pickDutchVoice() {
+  const voices = cachedVoices.length ? cachedVoices : refreshVoices();
+  return (
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("nl")) ||
+    voices.find((v) => v.default) ||
+    voices[0] ||
+    null
+  );
+}
+
+function splitSpeechChunks(text, maxLen = 190) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const sentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+  const chunks = [];
+  let buf = "";
+  for (const s of sentences) {
+    const part = s.trim();
+    if (!part) continue;
+    if ((buf + " " + part).trim().length <= maxLen) {
+      buf = (buf + " " + part).trim();
+    } else {
+      if (buf) chunks.push(buf);
+      if (part.length <= maxLen) {
+        buf = part;
+      } else {
+        for (let i = 0; i < part.length; i += maxLen) {
+          chunks.push(part.slice(i, i + maxLen));
+        }
+        buf = "";
+      }
+    }
   }
-  window.speechSynthesis.cancel();
-  document.querySelectorAll('[data-action="speak"]').forEach((b) => {
+  if (buf) chunks.push(buf);
+  return chunks;
+}
+
+function stopSpeech() {
+  speechToken += 1;
+  state.speakingId = null;
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  document.querySelectorAll('[data-action="speak"], #articleModalSpeak').forEach((b) => {
     b.textContent = "🔊 Voorlezen";
   });
-  const utterance = new SpeechSynthesisUtterance(`${item.title}. ${item.description || ""}`);
-  utterance.lang = "nl-NL";
-  utterance.onend = () => {
-    state.speakingId = null;
-    btn.textContent = "🔊 Voorlezen";
-  };
+}
+
+function toggleSpeak(item, btn) {
+  if (!("speechSynthesis" in window)) {
+    showToast("Voorlezen wordt niet ondersteund in deze browser.");
+    return;
+  }
+  if (state.speakingId === item.id) {
+    stopSpeech();
+    showToast("⏹ Voorlezen gestopt");
+    return;
+  }
+
+  stopSpeech();
+  const text = `${item.title}. ${item.description || ""}`;
+  const chunks = splitSpeechChunks(text);
+  if (!chunks.length) {
+    showToast("Geen tekst om voor te lezen.");
+    return;
+  }
+
+  const myToken = ++speechToken;
   state.speakingId = item.id;
   btn.textContent = "⏹ Stop voorlezen";
-  window.speechSynthesis.speak(utterance);
+  const voice = pickDutchVoice();
+  showToast(voice ? `🔊 Voorlezen (${voice.name})…` : "🔊 Bezig met voorlezen…");
+
+  let idx = 0;
+  function speakNext() {
+    if (myToken !== speechToken || idx >= chunks.length) {
+      if (myToken === speechToken) stopSpeech();
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(chunks[idx]);
+    u.lang = "nl-NL";
+    u.rate = 1.0;
+    if (voice) u.voice = voice;
+    u.onend = () => {
+      if (myToken !== speechToken) return;
+      idx += 1;
+      speakNext();
+    };
+    u.onerror = (ev) => {
+      if (myToken !== speechToken) return;
+      if (ev && ev.error !== "interrupted" && ev.error !== "canceled") {
+        showToast("Voorlezen geblokkeerd of geen stem beschikbaar.");
+      }
+      stopSpeech();
+    };
+    try {
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(u);
+    } catch (_) {
+      stopSpeech();
+    }
+  }
+
+  // Korte pauze na cancel() voorkomt dat Safari/Chrome de nieuwe spraak overslaat
+  setTimeout(speakNext, 60);
 }
 
 // Search interactions

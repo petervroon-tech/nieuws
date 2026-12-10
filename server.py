@@ -42,25 +42,16 @@ FEEDS = [
     {"name": "Follow the Money Video", "source": "Follow the Money", "category": "Onafhankelijk", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKG_iuuTgvIFfjkVaKVtnBA"},
     {"name": "NieuwRechts Video", "source": "NieuwRechts", "category": "Kritisch", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTnnLhVZjFavrqjDFV8wlxQ"},
     {"name": "Peter Vroon Video", "source": "Peter Vroon", "category": "Peter Vroon", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvQyJWhwgdnKs30pndTcu3Q"},
-    # Gospel — Het werk van Jezus, blijheid, aanbidding & events (geen zware dogmatiek)
+    # Gospel — Nederlands: werk van Jezus, blijheid, aanbidding & events (geen zware dogmatiek)
     {"name": "Revive.nl", "source": "Revive.nl", "category": "Gospel", "type": "read", "url": "https://revive.nl/feed/"},
     {"name": "Opwekking.nl", "source": "Opwekking", "category": "Gospel", "type": "read", "url": "https://www.opwekking.nl/feed/"},
-    {"name": "GodReports", "source": "GodReports", "category": "Gospel", "type": "read", "url": "https://www.godreports.com/feed/"},
     {"name": "Stichting Opwekking Video", "source": "Opwekking", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCJ2tGbAwtpiGscJnR76Vzew"},
     {"name": "Sela Video", "source": "Sela", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQWpLVKMoxA0b044ChyzWjA"},
-    {"name": "Hillsong Worship Video", "source": "Hillsong Worship", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC4q12NoPNySbVqwpw4iO5Vg"},
-    {"name": "Elevation Worship Video", "source": "Elevation Worship", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSf-NCzjwcnXErUBW_qeFvA"},
-    {"name": "Bethel Music Video", "source": "Bethel Music", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCbertc-gMbkkHuSmg0qwnxw"},
-    {"name": "UPPERROOM Video", "source": "UPPERROOM", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCrxpO3RnaL-RbPbmB3TQCw"},
-    {"name": "Gateway Worship Video", "source": "Gateway Worship", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCeu-nBG7189QmZmiVVE1oUg"},
-    {"name": "Planetshakers Video", "source": "Planetshakers", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCRcWIx4SUqOjlufR6U0-SEA"},
     {"name": "Doorbrekers Video", "source": "Doorbrekers", "category": "Gospel", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCKgVLBL-Uy7XPco90QNw9JA"},
     {"name": "Revive Podcast", "source": "Revive.nl", "category": "Gospel", "type": "listen", "url": "https://anchor.fm/s/4992194c/podcast/rss"},
     {"name": "Brandstof Podcast", "source": "Groot Nieuws Radio", "category": "Gospel", "type": "listen", "url": "https://www.omnycontent.com/d/playlist/23720574-0158-4c60-a7b3-ae6e012652c4/37b50c95-eed9-4197-bd06-b1f600f28b13/3b923064-068b-4486-9180-b1f600f34368/podcast.rss"},
     {"name": "Mozaiek0318 Podcast", "source": "Mozaiek", "category": "Gospel", "type": "listen", "url": "https://0318.mozaiek.nl/podcast.xml"},
-    {"name": "Bethel Church Podcast", "source": "Bethel Church", "category": "Gospel", "type": "listen", "url": "https://podcasts.subsplash.com/bz85zjc/podcast.rss"},
     {"name": "Doorbrekers Podcast", "source": "Doorbrekers", "category": "Gospel", "type": "listen", "url": "https://feeds.feedburner.com/doorbrekers-podcast"},
-    {"name": "Planetshakers Podcast", "source": "Planetshakers", "category": "Gospel", "type": "listen", "url": "https://feed.podbean.com/podcast.planetshakers.com/feed.xml"},
     # Horen — Onafhankelijke podcasts
     {"name": "De Nieuwe Wereld Podcast", "source": "De Nieuwe Wereld", "category": "Onafhankelijk", "type": "listen", "url": "https://anchor.fm/s/8746c30/podcast/rss"},
     {"name": "Wynia's Week Podcast", "source": "Wynia's Week", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.soundcloud.com/users/soundcloud:users:1086140401/sounds.rss"},
@@ -68,19 +59,6 @@ FEEDS = [
     {"name": "Het Geldspoor (FTM)", "source": "Follow the Money", "category": "Onafhankelijk", "type": "listen", "url": "https://feeds.simplecast.com/xOuMqBIt"},
     {"name": "Blckbx Podcast", "source": "Blckbx", "category": "Onafhankelijk", "type": "listen", "url": "https://rss.buzzsprout.com/2057208.rss"},
     {"name": "De Andere Krant Podcast", "source": "De Andere Krant", "category": "Onafhankelijk", "type": "listen", "url": "https://media.rss.com/deanderekrant/feed.xml"},
-    # Engels — Kritisch & onafhankelijk (Lezen)
-    {"name": "ProPublica", "source": "ProPublica", "category": "Kritisch Engels", "type": "read", "url": "https://www.propublica.org/feeds/propublica/main"},
-    {"name": "UnHerd", "source": "UnHerd", "category": "Kritisch Engels", "type": "read", "url": "https://unherd.com/feed/"},
-    {"name": "The Free Press", "source": "The Free Press", "category": "Kritisch Engels", "type": "read", "url": "https://www.thefp.com/feed"},
-    {"name": "Reclaim The Net", "source": "Reclaim The Net", "category": "Kritisch Engels", "type": "read", "url": "https://reclaimthenet.org/feed/"},
-    {"name": "404 Media", "source": "404 Media", "category": "Kritisch Engels", "type": "read", "url": "https://www.404media.co/rss/"},
-    {"name": "Antiwar.com", "source": "Antiwar.com", "category": "Kritisch Engels", "type": "read", "url": "https://original.antiwar.com/feed/"},
-    {"name": "ZeroHedge", "source": "ZeroHedge", "category": "Kritisch Engels", "type": "read", "url": "https://feeds.feedburner.com/zerohedge/feed"},
-    # Engels — Kritisch & onafhankelijk (Kijken)
-    {"name": "UnHerd Video", "source": "UnHerd", "category": "Kritisch Engels", "type": "watch", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMxiv15iK_MFayY_3fU9loQ"},
-    # Engels — Kritisch & onafhankelijk (Horen)
-    {"name": "UnHerd Podcast", "source": "UnHerd", "category": "Kritisch Engels", "type": "listen", "url": "https://feeds.acast.com/public/shows/5fad6d24bc034454b53fe011"},
-    {"name": "Honestly with Bari Weiss", "source": "The Free Press", "category": "Kritisch Engels", "type": "listen", "url": "https://feeds.megaphone.fm/RSV2347142881"},
 ]
 
 NS = {
